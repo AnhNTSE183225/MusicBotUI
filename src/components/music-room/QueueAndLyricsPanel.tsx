@@ -28,7 +28,7 @@ import { MarqueeText } from '@/components/MarqueeText'
 import { QueueTrackRow } from '@/components/music-room/QueueTrackRow'
 import { LyricsView } from '@/components/music-room/LyricsView'
 import { isYouTubePlaylistUrl } from '@/lib/youtube'
-import type { AIAutoQueueConfig, DiscordUser } from '@/lib/api'
+import type { AIAutoQueueConfig, DiscordUser, PlaybackStatus } from '@/lib/api'
 import type { LyricLine, LyricsData, Track } from '@/types/music'
 
 export interface QueueListSnapshot {
@@ -36,6 +36,7 @@ export interface QueueListSnapshot {
   paginatedQueue: Track[]
   current: Track | null
   queueIndex: number
+  status?: PlaybackStatus
   playing: boolean
   stopped: boolean
   totalSeconds: number
@@ -333,6 +334,7 @@ function QueueTrackListView({
               key={track.id}
               track={track}
               isCurrent={isCurrent}
+              status={queueData.status}
               playing={queueData.playing}
               stopped={queueData.stopped}
               user={user}

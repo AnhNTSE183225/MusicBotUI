@@ -3,12 +3,13 @@ import { Button } from '@/components/ui/button'
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
-import type { DiscordUser } from '@/lib/api'
+import type { DiscordUser, PlaybackStatus } from '@/lib/api'
 import { formatTime, type Track } from '@/types/music'
 
 interface QueueTrackRowProps {
   track: Track
   isCurrent: boolean
+  status?: PlaybackStatus
   playing: boolean
   stopped: boolean
   user: DiscordUser | null
@@ -51,9 +52,20 @@ function QueueRowArtwork({
   )
 }
 
-function QueueRowBadge({ isCurrent, playing, hasError }: { isCurrent: boolean; playing: boolean; hasError: boolean }) {
+function QueueRowBadge({
+  isCurrent,
+  status,
+  playing,
+  hasError,
+}: {
+  isCurrent: boolean
+  status?: PlaybackStatus
+  playing: boolean
+  hasError: boolean
+}) {
   if (isCurrent) {
-    return <span className="now-playing-badge">{playing ? 'NOW PLAYING' : 'PAUSED'}</span>
+    const label = status === 'loading' ? 'LOADING...' : playing ? 'NOW PLAYING' : 'PAUSED'
+    return <span className="now-playing-badge">{label}</span>
   }
   if (hasError) {
     return (
@@ -68,6 +80,7 @@ function QueueRowBadge({ isCurrent, playing, hasError }: { isCurrent: boolean; p
 export function QueueTrackRow({
   track,
   isCurrent,
+  status,
   playing,
   stopped,
   user,
@@ -120,7 +133,7 @@ export function QueueTrackRow({
         )}
       </div>
 
-      <QueueRowBadge isCurrent={isCurrent} playing={playing} hasError={Boolean(track.error)} />
+      <QueueRowBadge isCurrent={isCurrent} status={status} playing={playing} hasError={Boolean(track.error)} />
       <span className="track-duration">{formatTime(track.duration)}</span>
       <IconControl label={`Remove ${track.title}`} onClick={() => onRemove(index)} className="remove-track">
         <X size={15} />

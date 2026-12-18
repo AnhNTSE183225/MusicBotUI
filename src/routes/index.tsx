@@ -131,7 +131,7 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
         summoned={session.summoned}
         queueData={{
           queue: stream.queue, paginatedQueue: r.paginatedQueue, current: stream.current,
-          queueIndex: stream.queueIndex, playing: stream.playing, stopped: stream.stopped,
+          queueIndex: stream.queueIndex, status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped,
           totalSeconds: r.totalSeconds, validCurrentPage: r.validCurrentPage, totalPages: r.totalPages,
         }}
         addTrack={{
