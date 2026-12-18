@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   aiConfirmBatch,
   aiConfirmSong,
@@ -51,6 +51,8 @@ export function useAiAssistant({
   const [formAutoPrompt, setFormAutoPrompt] = useState('')
   const [formCount, setFormCount] = useState(5)
   const [formThreshold, setFormThreshold] = useState(2)
+  // Mirrors the latest committed or in-flight AI config so openPanel never copies stale closure values
+  const latestAiConfigRef = useRef({ enabled: false, prompt: '', count: 5, threshold: 2 })
 
   const [geminiKeys, setGeminiKeys] = useState<GeminiKeyInfo[]>([])
   const [activeKeysCount, setActiveKeysCount] = useState(0)
@@ -62,13 +64,14 @@ export function useAiAssistant({
   const [keySubmitSuccess, setKeySubmitSuccess] = useState('')
 
   const openPanel = useCallback((tab: AiPanelTab) => {
+    const latest = latestAiConfigRef.current
     setAiPanelTab(tab)
-    setFormAutoEnabled(aiAutoEnabled)
-    setFormAutoPrompt(aiAutoPrompt || aiConfig?.prompt || '')
-    setFormCount(aiCount || aiConfig?.count || 5)
-    setFormThreshold(aiThreshold || aiConfig?.threshold || 2)
+    setFormAutoEnabled(latest.enabled)
+    setFormAutoPrompt(latest.prompt)
+    setFormCount(latest.count || 5)
+    setFormThreshold(latest.threshold || 2)
     setAiPanelOpen(true)
-  }, [aiAutoEnabled, aiAutoPrompt, aiConfig, aiCount, aiThreshold])
+  }, [])
 
   const closePanel = useCallback(() => {
     setAiPanelOpen(false)
@@ -82,12 +85,22 @@ export function useAiAssistant({
     void getAIAutoQueue(currentGuildId)
       .then((cfg) => {
         if (cancelled) return
+        const nextPrompt = cfg.prompt || ''
+        const nextCount = cfg.count ?? 5
+        const nextThreshold = cfg.threshold ?? 2
+        const nextEnabled = cfg.enabled ?? false
+        latestAiConfigRef.current = {
+          enabled: nextEnabled,
+          prompt: nextPrompt,
+          count: nextCount,
+          threshold: nextThreshold,
+        }
         setAiConfig(cfg)
-        setAiAutoPrompt(cfg.prompt || '')
-        setAiCount(cfg.count ?? 5)
-        setAiThreshold(cfg.threshold ?? 2)
-        setAiAutoEnabled(cfg.enabled ?? false)
-        setFormAutoPrompt((prev) => prev || cfg.prompt || '')
+        setAiAutoPrompt(nextPrompt)
+        setAiCount(nextCount)
+        setAiThreshold(nextThreshold)
+        setAiAutoEnabled(nextEnabled)
+        setFormAutoPrompt((prev) => prev || nextPrompt)
         setFormCount((prev) => (prev === 5 && cfg.count !== undefined ? cfg.count : prev))
         setFormThreshold((prev) => (prev === 2 && cfg.threshold !== undefined ? cfg.threshold : prev))
         setAiSuggestions([])
@@ -95,6 +108,7 @@ export function useAiAssistant({
       })
       .catch(() => {
         if (cancelled) return
+        latestAiConfigRef.current = { enabled: false, prompt: '', count: 5, threshold: 2 }
         setAiConfig(null)
         setAiAutoPrompt('')
         setAiCount(5)
@@ -145,6 +159,11 @@ export function useAiAssistant({
 
   const applySseAiState = useCallback(
     (enabled: boolean, prompt?: string | null, setByName?: string | null, setByAvatar?: string | null) => {
+      latestAiConfigRef.current = {
+        ...latestAiConfigRef.current,
+        enabled,
+        ...(prompt !== undefined && prompt !== null ? { prompt } : {}),
+      }
       setAiAutoEnabled(enabled)
       setAiConfig((prev) => mergeAiConfigFromSse(prev, enabled, prompt, setByName, setByAvatar, user))
     },
@@ -152,6 +171,7 @@ export function useAiAssistant({
   )
 
   const disableAiOnDisconnect = useCallback(() => {
+    latestAiConfigRef.current = { ...latestAiConfigRef.current, enabled: false }
     setAiAutoEnabled(false)
     setAiConfig((prev) => (prev ? { ...prev, enabled: false } : prev))
   }, [])
@@ -226,6 +246,12 @@ export function useAiAssistant({
         ...cfg,
         set_by_name: user?.global_name || user?.username || 'You',
         set_by_avatar: resolveDiscordAvatarUrl(user),
+      }
+      latestAiConfigRef.current = {
+        enabled,
+        prompt: targetPrompt,
+        count: targetCount,
+        threshold: targetThreshold,
       }
       setAiConfig(updatedConfig)
       setAiAutoEnabled(enabled)
