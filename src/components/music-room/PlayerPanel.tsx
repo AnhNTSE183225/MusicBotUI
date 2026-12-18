@@ -22,7 +22,7 @@ import {
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
-import type { DiscordUser } from '@/lib/api'
+import type { DiscordUser, PlaybackStatus } from '@/lib/api'
 import { formatTime, type Track, type VoteCounts } from '@/types/music'
 
 export interface PlayerRoomInfo {
@@ -33,6 +33,7 @@ export interface PlayerRoomInfo {
 }
 
 export interface PlayerPlaybackState {
+  status?: PlaybackStatus
   playing: boolean
   stopped: boolean
   loop: boolean
@@ -159,7 +160,14 @@ function PlayerVolumeBar({
 }
 
 export function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerPanelProps) {
-  const statusLabel = playback.stopped ? 'PLAYBACK STOPPED' : playback.playing ? 'NOW PLAYING' : 'PAUSED'
+  const isLoading = !playback.stopped && playback.status === 'loading'
+  const statusLabel = playback.stopped
+    ? 'PLAYBACK STOPPED'
+    : isLoading
+      ? 'LOADING...'
+      : playback.playing
+        ? 'NOW PLAYING'
+        : 'PAUSED'
 
   return (
     <section className="player-panel glass-surface" aria-label="Music player">

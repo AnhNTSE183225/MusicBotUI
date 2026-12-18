@@ -112,7 +112,7 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
       <PlayerPanel
         displayCurrent={r.displayCurrent}
         room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, activeTab: r.activeTab }}
-        playback={{ playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, votes: stream.votes }}
+        playback={{ status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, votes: stream.votes }}
         actions={{
           onLoop: () => { void controls.handleLoop() },
           onTogglePlay: () => { void controls.handleTogglePlay() },
