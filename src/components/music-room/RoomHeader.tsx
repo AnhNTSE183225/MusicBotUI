@@ -1,4 +1,4 @@
-import { Check, ChevronDown, FileText, Github, Headphones, Radio, Settings2, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, Cookie, FileText, Github, Headphones, Radio, Settings2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -25,10 +25,46 @@ interface RoomHeaderProps {
   unreadCount: number
   activeKeysCount: number
   totalKeysCount: number
+  cookieAlertState?: 'expired' | 'expiring_soon' | null
   onSelectGuild: (id: string) => void
   onOpenPatchNotes: () => void
   onOpenAiKeys: () => void
   onOpenDialog: (dialog: 'connection' | 'help' | 'contribution') => void
+}
+
+function CookieAlertButton({
+  state,
+  onClick,
+}: {
+  state: 'expired' | 'expiring_soon'
+  onClick: () => void
+}) {
+  const isExpired = state === 'expired'
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={isExpired ? 'YouTube cookies expired' : 'YouTube cookies expiring soon'}
+          onClick={onClick}
+          className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
+            isExpired
+              ? 'bg-rose-500/15 text-rose-300 border-rose-500/35 hover:bg-rose-500/25'
+              : 'bg-amber-500/15 text-amber-300 border-amber-500/35 hover:bg-amber-500/25'
+          }`}
+        >
+          <Cookie size={13} />
+          <span className="ai-pool-label">{isExpired ? 'YT Cookies Expired' : 'YT Cookies Expiring'}</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {isExpired
+          ? 'YouTube cookies expired or triggered bot-check. Click to refresh.'
+          : 'YouTube cookies expire within 7 days. Click to refresh.'}
+      </TooltipContent>
+    </Tooltip>
+  )
 }
 
 function AccountMenu({
@@ -90,6 +126,7 @@ export function RoomHeader({
   unreadCount,
   activeKeysCount,
   totalKeysCount,
+  cookieAlertState,
   onSelectGuild,
   onOpenPatchNotes,
   onOpenAiKeys,
@@ -162,6 +199,9 @@ export function RoomHeader({
       </div>
 
       <div className="header-actions">
+        {cookieAlertState && (
+          <CookieAlertButton state={cookieAlertState} onClick={() => onOpenDialog('connection')} />
+        )}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

@@ -188,7 +188,12 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
           <Button variant="ghost" size="icon" aria-label="Dismiss notification" onClick={() => r.setNotice('')}><X /></Button>
         </div>
       )}
-      <RoomInfoDialog dialog={r.dialog} isVoiceConnected={session.isVoiceConnected} onChangeDialog={r.setDialog} />
+      <RoomInfoDialog
+        dialog={r.dialog}
+        isVoiceConnected={session.isVoiceConnected}
+        youtubeCookies={r.youtubeCookies}
+        onChangeDialog={r.setDialog}
+      />
       {r.isDraggingOver && <DragDropOverlay />}
       <PlaylistModal
         open={r.playlistModalOpen}
@@ -208,6 +213,9 @@ function MusicRoom() {
   const r = useMusicRoomController()
   const { session, ai, stream, controls } = r
 
+  const cookieState = r.youtubeCookies.isAdmin ? r.youtubeCookies.status?.state : null
+  const cookieAlertState = cookieState === 'expired' || cookieState === 'expiring_soon' ? cookieState : null
+
   return (
     <TooltipProvider delayDuration={200}>
       <div className="music-app">
@@ -224,6 +232,7 @@ function MusicRoom() {
           unreadCount={r.unreadCount}
           activeKeysCount={ai.activeKeysCount}
           totalKeysCount={ai.totalKeysCount}
+          cookieAlertState={cookieAlertState}
           onSelectGuild={session.selectGuild}
           onOpenPatchNotes={() => r.setPatchNotesOpen(true)}
           onOpenAiKeys={() => ai.openPanel('keys')}

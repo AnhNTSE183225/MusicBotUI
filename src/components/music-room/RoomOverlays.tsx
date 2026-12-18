@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { getLoginUrl, type DiscordUser, type GuildSession } from '@/lib/api'
 import logoIcon from '@/assets/logo_icon.svg'
 import { GitHubRepoLinks } from '@/components/music-room/IconControl'
+import { YoutubeCookiesPanel } from '@/components/music-room/YoutubeCookiesPanel'
+import type { YoutubeCookiesController } from '@/hooks/useYoutubeCookiesStatus'
 
 export function SessionBand({
   summoned,
@@ -132,10 +134,12 @@ export function VoiceGateOverlay({
 export function RoomInfoDialog({
   dialog,
   isVoiceConnected,
+  youtubeCookies,
   onChangeDialog,
 }: {
   dialog: 'connection' | 'help' | 'contribution' | null
   isVoiceConnected: boolean
+  youtubeCookies?: YoutubeCookiesController
   onChangeDialog: (next: 'connection' | 'help' | 'contribution' | null) => void
 }) {
   return (
@@ -184,6 +188,12 @@ export function RoomInfoDialog({
             <span>Discord connection</span>
             <span className="text-muted-foreground">{isVoiceConnected ? 'Connected to voice' : 'Not in voice channel'}</span>
           </div>
+          {dialog === 'connection' && youtubeCookies?.isAdmin && youtubeCookies.status && (
+            <YoutubeCookiesPanel
+              status={youtubeCookies.status}
+              onStatusUpdated={youtubeCookies.applyStatus}
+            />
+          )}
           <div className="connection-detail">
             <span>Want to contribute or report a bug?</span>
             <Button variant="link" size="sm" className="h-auto p-0 text-primary" onClick={() => onChangeDialog('contribution')}>GitHub Repositories</Button>

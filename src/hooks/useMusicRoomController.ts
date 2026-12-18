@@ -20,6 +20,7 @@ import { useQueueStream } from '@/hooks/useQueueStream'
 import { useLyricsSync } from '@/hooks/useLyricsSync'
 import { useAiAssistant } from '@/hooks/useAiAssistant'
 import { useDragDropYouTube } from '@/hooks/useDragDropYouTube'
+import { useYoutubeCookiesStatus } from '@/hooks/useYoutubeCookiesStatus'
 import { getErrorMessage, idleTrack, resolveDiscordAvatarUrl } from '@/types/music'
 
 export const SCHEDULE_TEMPORARILY_DISABLED = true
@@ -180,6 +181,15 @@ export function useMusicRoomController() {
     setNotice,
   })
 
+  const youtubeCookies = useYoutubeCookiesStatus(session.user)
+
+  const handleSetDialog = useCallback((next: 'connection' | 'help' | 'contribution' | null) => {
+    setDialog(next)
+    if (next === 'connection') {
+      void youtubeCookies.refresh()
+    }
+  }, [youtubeCookies.refresh])
+
   const handleBotConnectedChange = useCallback((connected: boolean) => {
     session.setSummoned(connected)
     if (!connected) ai.disableAiOnDisconnect()
@@ -258,8 +268,8 @@ export function useMusicRoomController() {
   }
 
   return {
-    session, ai, stream, lyricsState, controls,
-    notice, setNotice, dialog, setDialog, activeTab, handleTabChange, toggleLyrics,
+    session, ai, stream, lyricsState, controls, youtubeCookies,
+    notice, setNotice, dialog, setDialog: handleSetDialog, activeTab, handleTabChange, toggleLyrics,
     patchNotesOpen, setPatchNotesOpen, playlistModalOpen, setPlaylistModalOpen,
     playlistModalInitialUrl, setPlaylistModalInitialUrl, queuePanelRef, unreadCount,
     isDraggingOver, pendingInvites, totalSeconds, totalPages, validCurrentPage, paginatedQueue,
