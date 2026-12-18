@@ -7,7 +7,7 @@ import { Route } from '@/routes/index'
 
 class MockEventSource {
   static instances: MockEventSource[] = []
-  onmessage: ((event: any) => void) | null = null
+  onmessage: ((event: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
   url: string
 
@@ -16,7 +16,7 @@ class MockEventSource {
     MockEventSource.instances.push(this)
   }
 
-  emit(data: any) {
+  emit(data: Record<string, unknown>) {
     if (this.onmessage) {
       this.onmessage({ data: JSON.stringify(data) })
     }
@@ -99,19 +99,19 @@ describe('YouTube Playlist Detection Utility', () => {
     // uri-list format
     const uriTransfer = {
       getData: (type: string) => type === 'text/uri-list' ? 'https://www.youtube.com/watch?v=dQw4w9WgXcQ\n' : ''
-    } as any
+    } as unknown as DataTransfer
     expect(extractYouTubeUrlFromDataTransfer(uriTransfer)).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 
     // plain text format with surrounding text
     const plainTransfer = {
       getData: (type: string) => type === 'text/plain' ? 'Check this out: https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD123 cool' : ''
-    } as any
+    } as unknown as DataTransfer
     expect(extractYouTubeUrlFromDataTransfer(plainTransfer)).toBe('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD123')
 
     // html anchor format
     const htmlTransfer = {
       getData: (type: string) => type === 'text/html' ? '<a href="https://youtu.be/dQw4w9WgXcQ">Video</a>' : ''
-    } as any
+    } as unknown as DataTransfer
     expect(extractYouTubeUrlFromDataTransfer(htmlTransfer)).toBe('https://youtu.be/dQw4w9WgXcQ')
   })
 });
@@ -324,8 +324,7 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     MockEventSource.instances = []
-    // @ts-expect-error Mocking global EventSource
-    globalThis.EventSource = MockEventSource
+    globalThis.EventSource = MockEventSource as unknown as typeof EventSource
 
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getAIAutoQueue).mockResolvedValue({ enabled: false, prompt: '', count: 5, threshold: 2 })
@@ -369,7 +368,7 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
   })
 
   it('ignores playlist and adds single song on normal paste/submit', async () => {
-    vi.mocked(api.addSong).mockResolvedValue({ status: 'ok' } as any)
+    vi.mocked(api.addSong).mockResolvedValue({ status: 'ok' })
     const Component = Route.options.component!
     render(<Component />)
 
@@ -429,7 +428,7 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
     })
   })
   it('displays drag overlay on window dragenter and adds dropped YouTube link to queue', async () => {
-    vi.mocked(api.addSong).mockResolvedValue({ status: 'ok' } as any)
+    vi.mocked(api.addSong).mockResolvedValue({ status: 'ok' })
     const Component = Route.options.component!
     render(<Component />)
 
@@ -491,7 +490,7 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
   })
 
   it('shows processing acknowledgment and prevents duplicate addSong calls while request is in flight', async () => {
-    let resolveAdd!: (val: any) => void
+    let resolveAdd!: (val: api.ControlActionResponse) => void
     vi.mocked(api.addSong).mockImplementation(
       () => new Promise(resolve => { resolveAdd = resolve })
     )

@@ -1,0 +1,159 @@
+import type { RefObject } from 'react'
+import { FileText, Music2, Play, RefreshCw, Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { formatTime, type LyricLine, type LyricWord, type LyricsData, type Track } from '@/types/music'
+
+function hasTrailingSpace(line: LyricLine, word: LyricWord, wIdx: number): boolean {
+  if (word.trailing_space !== undefined) return Boolean(word.trailing_space)
+  if (word.text.endsWith(' ')) return true
+  const words = line.words ?? []
+  if (wIdx === words.length - 1) return false
+  const nextWord = words[wIdx + 1]
+  if (nextWord && line.text) {
+    const curClean = word.text.trim()
+    const nextClean = nextWord.text.trim()
+    if (curClean && nextClean && line.text.includes(curClean + nextClean)) return false
+  }
+  return true
+}
+
+function formatOffsetLabel(val: number): string {
+  return val >= 0 ? `+${val.toFixed(1)}s` : `${val.toFixed(1)}s`
+}
+
+interface LyricsViewProps {
+  lyrics: LyricsData | null
+  lyricsLoading: boolean
+  stopped: boolean
+  current: Track | null
+  userOffset: number
+  effectiveTime: number
+  activeLineIndex: number
+  activeLineRef: RefObject<HTMLDivElement | null>
+  lyricsContainerRef: RefObject<HTMLDivElement | null>
+  onScroll: () => void
+  onRefresh: () => void
+  onSyncToLine: (line: LyricLine) => void
+  onAdjustOffset: (delta: number) => void
+  onResetOffset: () => void
+}
+
+export function LyricsView({
+  lyrics,
+  lyricsLoading,
+  stopped,
+  current,
+  userOffset,
+  effectiveTime,
+  activeLineIndex,
+  activeLineRef,
+  lyricsContainerRef,
+  onScroll,
+  onRefresh,
+  onSyncToLine,
+  onAdjustOffset,
+  onResetOffset,
+}: LyricsViewProps) {
+  const netOffset = userOffset - (lyrics?.intro_offset || 0)
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="lyrics-view" ref={lyricsContainerRef} onScroll={onScroll}>
+        {lyricsLoading ? (
+          <div className="empty-queue">
+            <Music2 size={26} className="animate-spin text-primary" />
+            <h3>Loading lyrics...</h3>
+            <p>Searching synchronized lyrics</p>
+          </div>
+        ) : stopped || !current ? (
+          <div className="empty-queue">
+            <Music2 size={26} />
+            <h3>Nothing playing</h3>
+            <p>Start a song to see synchronized lyrics.</p>
+          </div>
+        ) : !lyrics || !Array.isArray(lyrics.lines) || !lyrics.lines.length ? (
+          <div className="empty-queue">
+            <FileText size={26} />
+            <h3>No lyrics found</h3>
+            <p>No synchronized lyrics match this recording.</p>
+            <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={onRefresh} disabled={lyricsLoading}>
+              <RefreshCw size={13} className={`mr-1.5 ${lyricsLoading ? 'animate-spin' : ''}`} />
+              Check again
+            </Button>
+          </div>
+        ) : (
+          lyrics.lines.map((line, idx) => {
+            const isActive = idx === activeLineIndex
+            return (
+              <div
+                key={idx}
+                ref={isActive ? activeLineRef : null}
+                className={`lyrics-line ${isActive ? 'is-active' : ''}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSyncToLine(line)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSyncToLine(line)
+                  }
+                }}
+                aria-label={`Lyric line: ${line.text}. Click to sync playback.`}
+              >
+                <span className="lyrics-line-text">
+                  {line.words && line.words.length > 0 ? (
+                    line.words.map((w, wIdx) => {
+                      const isSung = effectiveTime >= w.begin
+                      const isSinging = effectiveTime >= w.begin && effectiveTime <= w.end
+                      const space = hasTrailingSpace(line, w, wIdx)
+                      return (
+                        <span key={wIdx} className={`lyrics-word ${isSinging ? 'is-singing' : isSung ? 'is-sung' : ''} ${space ? 'has-space' : ''}`}>
+                          {w.text.trim()}
+                        </span>
+                      )
+                    })
+                  ) : (
+                    line.text
+                  )}
+                </span>
+                <span className="lyrics-line-sync-badge" aria-hidden="true">
+                  <Play size={9} className="fill-current" />
+                  <span>{formatTime(line.begin)}</span>
+                </span>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      {lyrics && (
+        <div className="lyrics-sync-bar">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span>
+              Sync Offset:{' '}
+              <strong className="text-foreground font-mono">{formatOffsetLabel(netOffset)}</strong>
+              {lyrics.intro_offset ? (
+                <span className="text-[11px] text-muted-foreground/80 font-mono ml-1.5">
+                  {userOffset !== 0
+                    ? `(Manual: ${formatOffsetLabel(userOffset)}, MV intro: ${lyrics.intro_offset.toFixed(1)}s)`
+                    : `(incl. ${lyrics.intro_offset.toFixed(1)}s MV intro)`}
+                </span>
+              ) : null}
+            </span>
+            <span className="lyrics-sync-hint-chip">
+              <Sparkles size={10} className="text-primary shrink-0" />
+              <span>Click any line to sync</span>
+            </span>
+          </div>
+          <div className="lyrics-sync-controls">
+            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => onAdjustOffset(-0.5)}>-0.5s</Button>
+            {userOffset !== 0 && (
+              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onResetOffset}>Reset</Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => onAdjustOffset(0.5)}>+0.5s</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

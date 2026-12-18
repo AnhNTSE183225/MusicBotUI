@@ -2,7 +2,7 @@
  * Server schedule — types, pure recurrence/RSVP rules, and a reactive store
  * connected to the live backend API.
  */
-import { useEffect, useState, useCallback, useSyncExternalStore } from 'react'
+import { useEffect, useCallback, useSyncExternalStore } from 'react'
 import {
   addDays, addMinutes, differenceInCalendarMonths, differenceInCalendarWeeks,
   format, isAfter, isBefore, parseISO, startOfDay,
@@ -44,41 +44,70 @@ export function canManageEvent(event: ScheduleEvent, userId: string, isAdmin = f
   return event.organizerId === userId || isAdmin
 }
 
-/** All occurrences of an event that overlap with [from, to). */
-export function expandEvent(event: ScheduleEvent, from: Date, to: Date): Occurrence[] {
-  const first = parseISO(event.start)
-  const make = (start: Date): Occurrence => ({
-    event, key: occurrenceKey(start), start, end: addMinutes(start, event.durationMinutes),
-  })
-  const r = event.recurrence
-  if (!r) {
-    const occ = make(first)
-    return isBefore(first, to) && isAfter(occ.end, from) && !(event.cancelledOccurrences || []).includes(occurrenceKey(first))
-      ? [occ] : []
+function makeOccurrence(event: ScheduleEvent, start: Date): Occurrence {
+  return {
+    event,
+    key: occurrenceKey(start),
+    start,
+    end: addMinutes(start, event.durationMinutes),
   }
-  const interval = Math.max(1, r.interval || 1)
-  const until = r.until ? addDays(startOfDay(parseISO(r.until)), 1) : null
-  const weekdays = r.freq === 'weekly' && r.weekdays?.length ? r.weekdays : [first.getDay()]
+}
+
+function matchesRecurrenceDay(
+  recurrence: ScheduleEventRecurrence,
+  first: Date,
+  day: Date,
+  dayOffset: number,
+  interval: number,
+  weekdays: number[],
+): boolean {
+  if (recurrence.freq === 'daily') {
+    return dayOffset % interval === 0
+  }
+  if (recurrence.freq === 'weekly') {
+    return weekdays.includes(day.getDay()) && differenceInCalendarWeeks(day, first) % interval === 0
+  }
+  return day.getDate() === first.getDate() && differenceInCalendarMonths(day, first) % interval === 0
+}
+
+function expandRecurringEvent(
+  event: ScheduleEvent,
+  recurrence: ScheduleEventRecurrence,
+  first: Date,
+  from: Date,
+  to: Date,
+): Occurrence[] {
+  const interval = Math.max(1, recurrence.interval || 1)
+  const until = recurrence.until ? addDays(startOfDay(parseISO(recurrence.until)), 1) : null
+  const weekdays = recurrence.freq === 'weekly' && recurrence.weekdays?.length ? recurrence.weekdays : [first.getDay()]
+  const cancelled = new Set(event.cancelledOccurrences ?? [])
   const out: Occurrence[] = []
   let produced = 0
-  const time = { h: first.getHours(), m: first.getMinutes() }
+  const baseDay = startOfDay(first)
+
   for (let i = 0; i < 3660; i++) {
-    const day = addDays(startOfDay(first), i)
-    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.h, time.m)
-    if (!isBefore(start, to)) break
-    if (until && !isBefore(start, until)) break
-    let matches = false
-    if (r.freq === 'daily') matches = i % interval === 0
-    else if (r.freq === 'weekly') matches = weekdays.includes(day.getDay()) && differenceInCalendarWeeks(day, first) % interval === 0
-    else matches = day.getDate() === first.getDate() && differenceInCalendarMonths(day, first) % interval === 0
-    if (!matches) continue
+    const day = addDays(baseDay, i)
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), first.getHours(), first.getMinutes())
+    if (!isBefore(start, to) || (until && !isBefore(start, until))) break
+    if (!matchesRecurrenceDay(recurrence, first, day, i, interval, weekdays)) continue
     produced++
-    if (r.count && produced > r.count) break
-    if ((event.cancelledOccurrences || []).includes(occurrenceKey(start))) continue
-    const occ = make(start)
+    if (recurrence.count && produced > recurrence.count) break
+    if (cancelled.has(occurrenceKey(start))) continue
+    const occ = makeOccurrence(event, start)
     if (isAfter(occ.end, from)) out.push(occ)
   }
   return out
+}
+
+/** All occurrences of an event that overlap with [from, to). */
+export function expandEvent(event: ScheduleEvent, from: Date, to: Date): Occurrence[] {
+  const first = parseISO(event.start)
+  if (!event.recurrence) {
+    const occ = makeOccurrence(event, first)
+    const cancelled = event.cancelledOccurrences ?? []
+    return isBefore(first, to) && isAfter(occ.end, from) && !cancelled.includes(occ.key) ? [occ] : []
+  }
+  return expandRecurringEvent(event, event.recurrence, first, from, to)
 }
 
 export function expandEvents(events: ScheduleEvent[], from: Date, to: Date): Occurrence[] {
@@ -116,15 +145,15 @@ export function applyResponse(
     )
     return {
       ...event,
-      seriesResponses: { ...(event.seriesResponses || {}), [userId]: status },
+      seriesResponses: { ...event.seriesResponses, [userId]: status },
       occurrenceResponses,
     }
   }
   return {
     ...event,
     occurrenceResponses: {
-      ...(event.occurrenceResponses || {}),
-      [key]: { ...(event.occurrenceResponses?.[key] ?? {}), [userId]: status },
+      ...event.occurrenceResponses,
+      [key]: { ...event.occurrenceResponses?.[key], [userId]: status },
     },
   }
 }
@@ -149,7 +178,11 @@ export function describeRecurrence(r: ScheduleEventRecurrence | null, start: Dat
   let base = ''
   if (r.freq === 'daily') base = r.interval > 1 ? `${every}days` : 'Daily'
   else if (r.freq === 'weekly') {
-    const days = (r.weekdays?.length ? r.weekdays : [start.getDay()]).slice().sort().map((d) => WEEKDAY_SHORT[d]).join(', ')
+    const days = (r.weekdays?.length ? r.weekdays : [start.getDay()])
+      .slice()
+      .sort((a, b) => a - b)
+      .map((d) => WEEKDAY_SHORT[d])
+      .join(', ')
     base = `${r.interval > 1 ? `${every}weeks` : 'Weekly'} on ${days}`
   } else base = `${r.interval > 1 ? `${every}months` : 'Monthly'} on day ${start.getDate()}`
   if (r.until) base += ` · until ${format(parseISO(r.until), 'MMM d, yyyy')}`
@@ -233,13 +266,13 @@ async function _doFetchSchedule(guildId: string): Promise<void> {
       loading: false,
       error: null,
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     scheduleCache.set(guildId, {
       events: prev?.events ?? [],
       members: prev?.members ?? [],
       channels: prev?.channels ?? [],
       loading: false,
-      error: err?.message || 'Failed to load schedule',
+      error: err instanceof Error ? err.message : 'Failed to load schedule',
     })
   } finally {
     notify()
@@ -262,7 +295,7 @@ export function useScheduleStore(guildId: string | null | undefined) {
 
   useEffect(() => {
     if (guildId) {
-      fetchSchedule(guildId)
+      void fetchSchedule(guildId)
     }
   }, [guildId])
 

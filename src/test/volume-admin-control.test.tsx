@@ -5,7 +5,7 @@ import { Route } from '@/routes/index'
 
 class MockEventSource {
   static instances: MockEventSource[] = []
-  onmessage: ((event: any) => void) | null = null
+  onmessage: ((event: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
   url: string
 
@@ -14,7 +14,7 @@ class MockEventSource {
     MockEventSource.instances.push(this)
   }
 
-  emit(data: any) {
+  emit(data: Record<string, unknown>) {
     if (this.onmessage) {
       this.onmessage({ data: JSON.stringify(data) })
     }
@@ -42,7 +42,7 @@ describe('Master Volume Admin Authorization in UI', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     MockEventSource.instances = []
-    ;(globalThis as any).EventSource = MockEventSource
+    globalThis.EventSource = MockEventSource as unknown as typeof EventSource
     localStorage.clear()
     vi.mocked(api.checkAuth).mockResolvedValue({ id: 'user-regular', username: 'Listener', avatar: null })
   })
@@ -62,7 +62,7 @@ describe('Master Volume Admin Authorization in UI', () => {
       ],
     })
 
-    const Component = Route.options.component as any
+    const Component = Route.options.component!
     render(<Component />)
 
     const muteBtn = await screen.findByRole('button', { name: /Master volume \(Admin only\)/i })
@@ -90,7 +90,7 @@ describe('Master Volume Admin Authorization in UI', () => {
       ],
     })
 
-    const Component = Route.options.component as any
+    const Component = Route.options.component!
     render(<Component />)
 
     const muteBtn = await screen.findByRole('button', { name: /Mute volume/i })

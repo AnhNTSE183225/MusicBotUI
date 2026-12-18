@@ -256,14 +256,15 @@ export function CustomDatePicker({
   onChange: (val: string) => void
   className?: string
 }) {
+  const [fallbackDate] = useState<Date>(() => new Date())
   const parsed = useMemo(() => {
     try {
       const d = parseISO(value)
-      return isValid(d) ? d : new Date()
+      return isValid(d) ? d : fallbackDate
     } catch {
-      return new Date()
+      return fallbackDate
     }
-  }, [value])
+  }, [value, fallbackDate])
 
   const [viewDate, setViewDate] = useState<Date>(parsed)
   const [open, setOpen] = useState(false)

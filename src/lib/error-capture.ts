@@ -18,7 +18,7 @@ const DESCRIPTION_LENGTH_LIMIT = 8_000;
 export function describeError(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
-  for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current != null; depth++) {
+  for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current !== null && current !== undefined; depth++) {
     if (!(current instanceof Error)) {
       parts.push(typeof current === "string" ? current : safeStringify(current));
       break;
@@ -55,7 +55,8 @@ function isErrorLike(value: unknown): value is Error {
 export function isAbortedError(error: unknown): boolean {
   if (!error) return false;
   if (error instanceof Error) {
-    if (error.message === "aborted" || error.name === "AbortError" || (error as any).code === "ECONNRESET") return true;
+    const code = "code" in error ? (error as { code?: unknown }).code : undefined;
+    if (error.message === "aborted" || error.name === "AbortError" || code === "ECONNRESET") return true;
     if (error.cause && isAbortedError(error.cause)) return true;
   }
   return false;

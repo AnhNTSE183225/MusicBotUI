@@ -3,24 +3,57 @@ import { load } from 'js-yaml';
 let API_URL = "";
 let LOGIN_URL = "";
 
+interface AppYamlConfig {
+    api_url: string;
+}
+
+function parseAppYamlConfig(raw: unknown): AppYamlConfig | null {
+    if (typeof raw !== "object" || raw === null || !("api_url" in raw)) {
+        return null;
+    }
+    const candidate = (raw as { api_url?: unknown }).api_url;
+    if (typeof candidate !== "string" || candidate.trim() === "") {
+        return null;
+    }
+    return { api_url: candidate };
+}
+
+function normalizeRequestHeaders(headersInit?: HeadersInit): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!headersInit) return out;
+    if (headersInit instanceof Headers) {
+        headersInit.forEach((value, key) => {
+            out[key] = value;
+        });
+        return out;
+    }
+    if (Array.isArray(headersInit)) {
+        for (const [key, value] of headersInit) {
+            out[key] = value;
+        }
+        return out;
+    }
+    return { ...headersInit };
+}
+
 export async function initConfig() {
-    if (API_URL) return; // Already initialized
+    if (API_URL) return;
     try {
         const activeProfile = (import.meta.env.PROFILE || import.meta.env.VITE_PROFILE || "DEV").trim().toUpperCase();
         const configFile = activeProfile === "PROD" ? "/config.prod.yaml" : "/config.dev.yaml";
-        
+
         const configRes = await fetch(configFile);
         if (!configRes.ok) {
             throw new Error(`Failed to load ${configFile}: ${configRes.statusText}`);
         }
-        
+
         const yamlText = await configRes.text();
-        const config = load(yamlText) as any;
-        
-        if (!config?.api_url) {
+        const config = parseAppYamlConfig(load(yamlText));
+
+        if (!config) {
             throw new Error(`api_url not found in ${configFile}`);
         }
-        
+
         const baseUrl = config.api_url;
         API_URL = baseUrl + "/api";
         LOGIN_URL = baseUrl + "/login";
@@ -34,71 +67,79 @@ export function getLoginUrl() {
     return LOGIN_URL;
 }
 
-export async function fetchApi(endpoint: string, options: RequestInit = {}) {
-    await initConfig();
-    const token = localStorage.getItem('auth_token');
-    
-    const headers: Record<string, string> = {
-        ...(options.headers as Record<string, string> || {})
-    };
-    
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-    
-    options.headers = headers;
-    
-    const isGet = !options.method || options.method.toUpperCase() === "GET";
-    const maxAttempts = isGet ? 3 : 1;
-    let res: Response | null = null;
+async function fetchWithRetry(url: string, options: RequestInit, maxAttempts: number): Promise<Response> {
     let lastErr: unknown = null;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
-            res = await fetch(`${API_URL}${endpoint}`, options);
-            break;
+            return await fetch(url, options);
         } catch (err) {
             lastErr = err;
             if (attempt < maxAttempts) {
                 await new Promise((r) => setTimeout(r, attempt * 250));
-            } else {
-                throw err;
             }
         }
     }
-    if (!res) {
-        throw lastErr || new Error("Network request failed");
+    throw lastErr instanceof Error ? lastErr : new Error("Network request failed");
+}
+
+async function extractApiErrorMessage(res: Response): Promise<string> {
+    try {
+        const data: unknown = await res.json();
+        if (typeof data === "object" && data !== null && "detail" in data) {
+            const detail = (data as { detail?: unknown }).detail;
+            if (detail !== undefined && detail !== null) {
+                return typeof detail === 'string' ? detail : JSON.stringify(detail);
+            }
+        }
+    } catch {
+        const body = await res.text().catch(() => '');
+        if (body) return body;
     }
+    return `API error: ${res.status}`;
+}
+
+export async function fetchApi<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    await initConfig();
+    const token = localStorage.getItem('auth_token');
+
+    const headers = normalizeRequestHeaders(options.headers);
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const requestOptions: RequestInit = { ...options, headers };
+    const isGet = !requestOptions.method || requestOptions.method.toUpperCase() === "GET";
+    const res = await fetchWithRetry(`${API_URL}${endpoint}`, requestOptions, isGet ? 3 : 1);
+
     if (res.status === 401) {
         throw new Error("Unauthorized");
     }
     if (!res.ok) {
-        let msg = `API error: ${res.status}`;
-        try {
-            const data = await res.json();
-            if (data?.detail) {
-                msg = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
-            }
-        } catch {
-            const body = await res.text().catch(() => '');
-            if (body) msg = body;
-        }
-        throw new Error(msg);
+        throw new Error(await extractApiErrorMessage(res));
     }
-    return res.json();
+    return (await res.json()) as T;
 }
 
-export async function checkAuth() {
+export interface DiscordUser {
+    id: string;
+    username: string;
+    discriminator?: string | null;
+    global_name?: string | null;
+    avatar?: string | null;
+}
+
+export async function checkAuth(): Promise<DiscordUser | null> {
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get('token');
     if (token) {
         localStorage.setItem('auth_token', token);
         window.history.replaceState({}, document.title, window.location.pathname);
     }
-    
+
     try {
-        const userData = await fetchApi("/me");
-        return userData.user;
-    } catch (e) {
+        const userData = await fetchApi<{ user?: DiscordUser | null }>("/me");
+        return userData.user ?? null;
+    } catch {
         return null;
     }
 }
@@ -113,18 +154,43 @@ export interface GuildSession {
     is_admin?: boolean;
 }
 
+interface RawGuildEntry {
+    id?: string | number;
+    name?: string;
+    icon?: string | null;
+    channel_id?: string | number | null;
+    channel_name?: string | null;
+    bot_connected?: boolean;
+    is_admin?: boolean;
+}
+
+interface RawVoiceSessionEntry {
+    guild_id?: string | number;
+    guild_name?: string;
+    guild_icon?: string | null;
+    channel_id?: string | number | null;
+    channel_name?: string | null;
+    bot_connected?: boolean;
+    is_admin?: boolean;
+}
+
+interface GuildsApiPayload {
+    guilds?: RawGuildEntry[];
+    sessions?: RawVoiceSessionEntry[];
+}
+
 export async function getGuilds(): Promise<{ guilds: GuildSession[] }> {
     try {
-        let data: any = null;
+        let data: GuildsApiPayload | null = null;
         try {
-            data = await fetchApi("/guilds");
+            data = await fetchApi<GuildsApiPayload>("/guilds");
         } catch {
-            data = await fetchApi("/voice_status");
+            data = await fetchApi<GuildsApiPayload>("/voice_status");
         }
 
         if (data?.guilds && Array.isArray(data.guilds)) {
-            const guilds: GuildSession[] = data.guilds.map((g: any) => ({
-                id: String(g.id),
+            const guilds: GuildSession[] = data.guilds.map((g) => ({
+                id: String(g.id ?? ''),
                 name: g.name || 'Server',
                 icon: g.icon || null,
                 channel_id: g.channel_id ? String(g.channel_id) : undefined,
@@ -136,8 +202,8 @@ export async function getGuilds(): Promise<{ guilds: GuildSession[] }> {
         }
 
         if (data?.sessions && Array.isArray(data.sessions)) {
-            const guilds: GuildSession[] = data.sessions.map((s: any) => ({
-                id: String(s.guild_id),
+            const guilds: GuildSession[] = data.sessions.map((s) => ({
+                id: String(s.guild_id ?? ''),
                 name: s.guild_name || 'Server',
                 icon: s.guild_icon || null,
                 channel_id: s.channel_id ? String(s.channel_id) : undefined,
@@ -156,28 +222,103 @@ export async function getGuilds(): Promise<{ guilds: GuildSession[] }> {
 
 export type PlaybackStatus = 'disconnected' | 'idle' | 'loading' | 'playing' | 'paused';
 
-export interface QueueStateResponse {
-    status: PlaybackStatus;
-    queue: any[];
-    current: any | null;
+export interface QueueSongMetadata {
+    url?: string;
+    title: string;
+    artist?: string | null;
+    album?: string | null;
+    thumbnail?: string | null;
+    duration?: number;
+    queue_id?: string | null;
+    error?: string | null;
+}
+
+export interface QueueSongRequester {
+    requester_id?: string | null;
+    requester_name?: string | null;
+    requester_avatar?: string | null;
+    requester_handle?: string | null;
+    requester?: string | null;
+    source?: string | null;
+}
+
+export type QueueSong = QueueSongMetadata & QueueSongRequester;
+
+export interface QueueTrackState {
+    queue: QueueSong[];
+    current: QueueSong | null;
     queue_index: number;
+    playback_error?: string | null;
+}
+
+export interface QueuePlaybackState {
+    status: PlaybackStatus;
     volume: number;
     loop: boolean;
     is_playing: boolean;
     is_paused: boolean;
     bot_connected: boolean;
     position: number;
+}
+
+export interface QueueVoteState {
     skip_votes?: number;
     skip_votes_required?: number;
+    pause_votes?: number;
+    pause_votes_required?: number;
+    resume_votes?: number;
+    resume_votes_required?: number;
+    stop_votes?: number;
+    stop_votes_required?: number;
+}
+
+export interface QueueAiMetadata {
     ai_auto_enabled?: boolean;
     ai_prompt?: string;
     ai_set_by_name?: string | null;
     ai_set_by_avatar?: string | null;
-    playback_error?: string | null;
+}
+
+export type QueueStateResponse =
+    QueueTrackState & QueuePlaybackState & QueueVoteState & QueueAiMetadata;
+
+export interface ControlActionResponse {
+    status: string;
+    executed?: boolean;
+    votes?: number;
+    required?: number;
+    volume?: number;
+    added_count?: number;
+}
+
+export interface LyricWordPayload {
+    begin: number;
+    end: number;
+    text: string;
+    trailing_space?: boolean;
+}
+
+export interface LyricLinePayload {
+    begin: number;
+    end: number;
+    text: string;
+    words?: LyricWordPayload[] | null;
+}
+
+export interface LyricsPayload {
+    type: 'syllable' | 'line';
+    provider: string;
+    intro_offset?: number;
+    lines: LyricLinePayload[];
+}
+
+export interface LyricsApiResponse {
+    lyrics: LyricsPayload | null;
+    error?: string;
 }
 
 export async function getQueue(guildId: string): Promise<QueueStateResponse> {
-    return await fetchApi(`/queue/${guildId}`);
+    return await fetchApi<QueueStateResponse>(`/queue/${guildId}`);
 }
 
 export async function getStreamUrl(guildId: string) {
@@ -186,68 +327,68 @@ export async function getStreamUrl(guildId: string) {
     return `${API_URL}/stream/${guildId}?token=${token}`;
 }
 
-export async function addSong(guildId: string, url: string) {
-    return await fetchApi(`/queue/${guildId}`, {
+export async function addSong(guildId: string, url: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/queue/${guildId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url })
     });
 }
 
-export async function controlJoin(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/join`, { method: "POST" });
+export async function controlJoin(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/join`, { method: "POST" });
 }
 
-export async function controlSkip(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/skip`, { method: "POST" });
+export async function controlSkip(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/skip`, { method: "POST" });
 }
 
-export async function controlStop(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/stop`, { method: "POST" });
+export async function controlStop(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/stop`, { method: "POST" });
 }
 
-export async function controlPause(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/pause`, { method: "POST" });
+export async function controlPause(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/pause`, { method: "POST" });
 }
 
-export async function controlResume(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/resume`, { method: "POST" });
+export async function controlResume(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/resume`, { method: "POST" });
 }
 
-export async function controlLoop(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/loop`, { method: "POST" });
+export async function controlLoop(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/loop`, { method: "POST" });
 }
 
-export async function controlVolume(guildId: string, volume: number) {
-    return await fetchApi(`/controls/${guildId}/volume`, {
+export async function controlVolume(guildId: string, volume: number): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/volume`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ volume })
     });
 }
 
-export async function controlSkipTo(guildId: string, index: number) {
-    return await fetchApi(`/controls/${guildId}/skipto`, {
+export async function controlSkipTo(guildId: string, index: number): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/skipto`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ index })
     });
 }
 
-export async function controlRemove(guildId: string, index: number) {
-    return await fetchApi(`/controls/${guildId}/remove`, {
+export async function controlRemove(guildId: string, index: number): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/remove`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ index })
     });
 }
 
-export async function controlClear(guildId: string) {
-    return await fetchApi(`/controls/${guildId}/clear`, { method: "POST" });
+export async function controlClear(guildId: string): Promise<ControlActionResponse> {
+    return await fetchApi<ControlActionResponse>(`/controls/${guildId}/clear`, { method: "POST" });
 }
 
-export async function getLyrics(guildId: string) {
-    return await fetchApi(`/lyrics/${guildId}`);
+export async function getLyrics(guildId: string): Promise<LyricsApiResponse> {
+    return await fetchApi<LyricsApiResponse>(`/lyrics/${guildId}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -273,24 +414,19 @@ export interface AIAutoQueueConfig {
     set_by_avatar?: string | null;
 }
 
-/**
- * Ask the backend (Gemini + yt-dlp) for song suggestions.
- * Returns a preview list — nothing is added to the queue yet.
- */
 export async function aiSuggest(
     guildId: string,
     prompt: string,
     count = 5,
 ): Promise<{ songs: AISong[]; prompt: string }> {
-    return await fetchApi(`/ai/${guildId}/suggest`, {
+    return await fetchApi<{ songs: AISong[]; prompt: string }>(`/ai/${guildId}/suggest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, count }),
     });
 }
 
-/** Add a single AI-suggested song to the queue. Accepts song object or url string. */
-export async function aiConfirmSong(guildId: string, songOrUrl: AISong | string) {
+export async function aiConfirmSong(guildId: string, songOrUrl: AISong | string): Promise<ControlActionResponse> {
     const payload = typeof songOrUrl === 'string'
         ? { url: songOrUrl }
         : {
@@ -300,15 +436,14 @@ export async function aiConfirmSong(guildId: string, songOrUrl: AISong | string)
             thumbnail: songOrUrl.thumbnail,
             duration: songOrUrl.duration,
         };
-    return await fetchApi(`/ai/${guildId}/confirm`, {
+    return await fetchApi<ControlActionResponse>(`/ai/${guildId}/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
 }
 
-/** Add a list of AI-suggested songs to the queue in bulk. */
-export async function aiConfirmBatch(guildId: string, songs: AISong[]) {
+export async function aiConfirmBatch(guildId: string, songs: AISong[]): Promise<ControlActionResponse> {
     const payload = {
         songs: songs.map(s => ({
             url: s.url,
@@ -318,34 +453,35 @@ export async function aiConfirmBatch(guildId: string, songs: AISong[]) {
             duration: s.duration,
         }))
     };
-    return await fetchApi(`/ai/${guildId}/confirm_batch`, {
+    return await fetchApi<ControlActionResponse>(`/ai/${guildId}/confirm_batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
 }
 
-/** Fetch the current AI Auto-Queue configuration for a guild. */
 export async function getAIAutoQueue(guildId: string): Promise<AIAutoQueueConfig> {
-    return await fetchApi(`/ai/${guildId}/autoqueue`);
+    return await fetchApi<AIAutoQueueConfig>(`/ai/${guildId}/autoqueue`);
 }
 
-/** Enable / disable AI Auto-Queue daemon and update its parameters. */
-export async function setAIAutoQueue(guildId: string, cfg: AIAutoQueueConfig) {
-    return await fetchApi(`/ai/${guildId}/autoqueue`, {
+export async function setAIAutoQueue(guildId: string, cfg: AIAutoQueueConfig): Promise<{ status: string; config?: AIAutoQueueConfig }> {
+    return await fetchApi<{ status: string; config?: AIAutoQueueConfig }>(`/ai/${guildId}/autoqueue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cfg),
     });
 }
 
-export interface GeminiKeyInfo {
+export interface GeminiKeyMetadata {
     id: number;
     masked_key: string;
     added_by_user_id: string;
     added_by_username: string;
     added_by_avatar: string | null;
     added_at: number;
+}
+
+export interface GeminiKeyHealth {
     is_active: boolean;
     status: 'healthy' | 'quota_exceeded' | 'invalid';
     status_message: string;
@@ -354,6 +490,8 @@ export interface GeminiKeyInfo {
     last_used_at: number;
 }
 
+export type GeminiKeyInfo = GeminiKeyMetadata & GeminiKeyHealth;
+
 export interface GeminiKeysResponse {
     keys: GeminiKeyInfo[];
     total_active: number;
@@ -361,28 +499,23 @@ export interface GeminiKeysResponse {
     is_admin: boolean;
 }
 
-/** Get all contributed Gemini keys in the pool with health statistics. */
 export async function getGeminiKeys(): Promise<GeminiKeysResponse> {
-    return await fetchApi('/ai/keys');
+    return await fetchApi<GeminiKeysResponse>('/ai/keys');
 }
 
-/** Validate and add a contributed Gemini key to the pool. */
 export async function contributeGeminiKey(apiKey: string): Promise<{ status: string; message: string }> {
-    return await fetchApi('/ai/keys/contribute', {
+    return await fetchApi<{ status: string; message: string }>('/ai/keys/contribute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ api_key: apiKey }),
     });
 }
 
-/** Delete a Gemini key from the pool (admin only). */
 export async function deleteGeminiKey(keyId: number): Promise<{ status: string }> {
-    return await fetchApi(`/ai/keys/${keyId}`, {
+    return await fetchApi<{ status: string }>(`/ai/keys/${keyId}`, {
         method: 'DELETE',
     });
 }
-
-
 
 // ---------------------------------------------------------------------------
 // Playlist Preview & Batch Addition API
@@ -422,13 +555,12 @@ export interface AddPlaylistPayload {
     }>;
 }
 
-/** Fetch a paged preview of tracks (default: first 20 songs) for a playlist. */
 export async function previewPlaylist(
     guildId: string,
     url: string,
     options?: { offset?: number; limit?: number },
 ): Promise<PlaylistPreviewResponse> {
-    return await fetchApi(`/playlist/${guildId}/preview`, {
+    return await fetchApi<PlaylistPreviewResponse>(`/playlist/${guildId}/preview`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -439,12 +571,11 @@ export async function previewPlaylist(
     });
 }
 
-/** Add a range of songs from a playlist to the queue. */
 export async function addPlaylist(
     guildId: string,
     payload: AddPlaylistPayload,
 ): Promise<{ status: string; added_count: number; playlist_title: string }> {
-    return await fetchApi(`/playlist/${guildId}/add`, {
+    return await fetchApi<{ status: string; added_count: number; playlist_title: string }>(`/playlist/${guildId}/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -493,18 +624,26 @@ export type RsvpScope = 'occurrence' | 'series';
 
 export type EventCategory = 'gaming' | 'food' | 'outdoor' | 'other';
 
-export interface ScheduleEvent {
+export interface ScheduleEventIdentity {
     id: string;
     guildId: string;
     title: string;
     description: string;
     category?: EventCategory;
+    imageUrl?: string | null;
+    links: ScheduleEventLink[];
+}
+
+export interface ScheduleEventTiming {
     start: string;
     durationMinutes: number;
     recurrence: ScheduleEventRecurrence | null;
     location: ScheduleEventLocation | null;
-    imageUrl?: string | null;
-    links: ScheduleEventLink[];
+    createdAt?: number;
+    updatedAt?: number;
+}
+
+export interface ScheduleEventParticipation {
     organizerId: string;
     organizerName?: string;
     organizerAvatar?: string | null;
@@ -513,9 +652,10 @@ export interface ScheduleEvent {
     seriesResponses: Record<string, RsvpStatus>;
     occurrenceResponses: Record<string, Record<string, RsvpStatus>>;
     cancelledOccurrences: string[];
-    createdAt?: number;
-    updatedAt?: number;
 }
+
+export type ScheduleEvent =
+    ScheduleEventIdentity & ScheduleEventTiming & ScheduleEventParticipation;
 
 export interface ScheduleDataResponse {
     events: ScheduleEvent[];
@@ -524,11 +664,11 @@ export interface ScheduleDataResponse {
 }
 
 export async function getSchedule(guildId: string): Promise<ScheduleDataResponse> {
-    return await fetchApi(`/schedule/${guildId}`);
+    return await fetchApi<ScheduleDataResponse>(`/schedule/${guildId}`);
 }
 
 export async function createScheduleEvent(guildId: string, eventData: Partial<ScheduleEvent>): Promise<{ status: string; event: ScheduleEvent }> {
-    return await fetchApi(`/schedule/${guildId}`, {
+    return await fetchApi<{ status: string; event: ScheduleEvent }>(`/schedule/${guildId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData),
@@ -536,7 +676,7 @@ export async function createScheduleEvent(guildId: string, eventData: Partial<Sc
 }
 
 export async function updateScheduleEvent(guildId: string, eventId: string, eventData: Partial<ScheduleEvent>): Promise<{ status: string; event: ScheduleEvent }> {
-    return await fetchApi(`/schedule/${guildId}/${eventId}`, {
+    return await fetchApi<{ status: string; event: ScheduleEvent }>(`/schedule/${guildId}/${eventId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData),
@@ -545,13 +685,13 @@ export async function updateScheduleEvent(guildId: string, eventId: string, even
 
 export async function deleteScheduleEvent(guildId: string, eventId: string, occurrence?: string): Promise<{ status: string }> {
     const url = occurrence ? `/schedule/${guildId}/${eventId}?occurrence=${encodeURIComponent(occurrence)}` : `/schedule/${guildId}/${eventId}`;
-    return await fetchApi(url, {
+    return await fetchApi<{ status: string }>(url, {
         method: 'DELETE',
     });
 }
 
 export async function respondScheduleEvent(guildId: string, eventId: string, key: string, status: RsvpStatus, scope: RsvpScope): Promise<{ status: string; event: ScheduleEvent }> {
-    return await fetchApi(`/schedule/${guildId}/${eventId}/respond`, {
+    return await fetchApi<{ status: string; event: ScheduleEvent }>(`/schedule/${guildId}/${eventId}/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, status, scope }),
@@ -559,10 +699,9 @@ export async function respondScheduleEvent(guildId: string, eventId: string, key
 }
 
 export async function getGuildMembers(guildId: string): Promise<{ members: ServerMember[] }> {
-    return await fetchApi(`/guild/${guildId}/members`);
+    return await fetchApi<{ members: ServerMember[] }>(`/guild/${guildId}/members`);
 }
 
 export async function getGuildChannels(guildId: string): Promise<{ channels: ServerChannel[] }> {
-    return await fetchApi(`/guild/${guildId}/channels`);
+    return await fetchApi<{ channels: ServerChannel[] }>(`/guild/${guildId}/channels`);
 }
-

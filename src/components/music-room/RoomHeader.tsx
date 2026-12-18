@@ -1,0 +1,227 @@
+import { Check, ChevronDown, FileText, Github, Headphones, Radio, Settings2, Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getLoginUrl, type DiscordUser, type GuildSession } from '@/lib/api'
+import { CURRENT_VERSION, LATEST_PATCH } from '@/data/patchNotes'
+import logoIcon from '@/assets/logo_icon.svg'
+import { IconControl } from '@/components/music-room/IconControl'
+
+interface RoomHeaderProps {
+  user: DiscordUser | null
+  isAuthLoaded: boolean
+  guilds: GuildSession[]
+  currentGuildId: string | null
+  currentGuildName: string
+  currentVoiceChannelName: string
+  isVoiceConnected: boolean
+  unreadCount: number
+  activeKeysCount: number
+  totalKeysCount: number
+  onSelectGuild: (id: string) => void
+  onOpenPatchNotes: () => void
+  onOpenAiKeys: () => void
+  onOpenDialog: (dialog: 'connection' | 'help' | 'contribution') => void
+}
+
+function AccountMenu({
+  user,
+  activeKeysCount,
+  totalKeysCount,
+  onOpenAiKeys,
+  onOpenDialog,
+}: {
+  user: DiscordUser
+  activeKeysCount: number
+  totalKeysCount: number
+  onOpenAiKeys: () => void
+  onOpenDialog: (dialog: 'connection' | 'help' | 'contribution') => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="user-avatar p-0 overflow-hidden" aria-label="Account menu">
+          {user.avatar ? (
+            <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt="" className="w-full h-full object-cover rounded-full" />
+          ) : (
+            user.username.charAt(0).toUpperCase()
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Account · {user.username}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => onOpenDialog('connection')}>
+          <Settings2 size={14} className="mr-1.5" /> Connection Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onOpenAiKeys}>
+          <Sparkles size={14} className="mr-1.5" /> Community AI Pool ({activeKeysCount}/{totalKeysCount})
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onOpenDialog('contribution')}>
+          <FileText size={14} className="mr-1.5" /> Release Notes (v{CURRENT_VERSION})
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onOpenDialog('contribution')}>
+          <Github size={14} className="mr-1.5" /> Contribute / Report Bug
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => { localStorage.removeItem('auth_token'); window.location.reload() }}>
+          Logout
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function RoomHeader({
+  user,
+  isAuthLoaded,
+  guilds,
+  currentGuildId,
+  currentGuildName,
+  currentVoiceChannelName,
+  isVoiceConnected,
+  unreadCount,
+  activeKeysCount,
+  totalKeysCount,
+  onSelectGuild,
+  onOpenPatchNotes,
+  onOpenAiKeys,
+  onOpenDialog,
+}: RoomHeaderProps) {
+  return (
+    <header className="app-header">
+      <div className="flex items-center gap-2">
+        <a href="/" className="brand" aria-label="MusicBỏTúi Home">
+          <img src={logoIcon} alt="MusicBỏTúi Logo" className="brand-logo-img" />
+          <span className="logo-text">
+            <span className="music">Music</span>
+            <span className="botui">BỏTúi</span>
+          </span>
+        </a>
+        <button
+          type="button"
+          onClick={onOpenPatchNotes}
+          className="patch-notes-pill"
+          aria-label={`View release notes${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+          suppressHydrationWarning
+        >
+          <span className="patch-version">v{CURRENT_VERSION}</span>
+          <span className="patch-sep">•</span>
+          <span className="patch-highlight">{LATEST_PATCH.headline}</span>
+          {unreadCount > 0 ? (
+            <span className="patch-unread-badge" aria-label={`${unreadCount} unread updates`} suppressHydrationWarning>
+              {unreadCount}
+            </span>
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-primary/80 shrink-0" />
+          )}
+        </button>
+      </div>
+
+      <div className="header-room">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="server-select" disabled={guilds.length === 0}>
+              <span className="server-symbol"><Headphones size={15} /></span>
+              <span className="truncate">{currentGuildName}</span>
+              <ChevronDown size={14} className="shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center" className="min-w-[200px]">
+            <DropdownMenuLabel>Your servers</DropdownMenuLabel>
+            {guilds.map((g) => (
+              <DropdownMenuItem key={g.id} onClick={() => onSelectGuild(g.id)} className="flex items-center justify-between gap-2 cursor-pointer">
+                <span className="flex items-center gap-2 truncate">
+                  <Headphones size={14} className="shrink-0 text-muted-foreground" />
+                  <span className="truncate">{g.name}</span>
+                </span>
+                <span className="flex items-center gap-1 shrink-0">
+                  {g.channel_name && (
+                    <span className="text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded-full font-medium">
+                      🔊 {g.channel_name}
+                    </span>
+                  )}
+                  {g.id === currentGuildId && <Check className="ml-1 text-primary shrink-0" size={13} />}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span className="header-divider" />
+        <span className="header-channel">
+          <Radio size={14} className="shrink-0" />
+          <span className="truncate max-w-[120px]">{isVoiceConnected ? currentVoiceChannelName : 'offline'}</span>
+        </span>
+      </div>
+
+      <div className="header-actions">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Community AI Pool Status and Contribution"
+              onClick={onOpenAiKeys}
+              className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
+                activeKeysCount > 0
+                  ? 'bg-primary/10 text-primary border-primary/25 hover:bg-primary/20'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/25 hover:bg-amber-500/20'
+              }`}
+            >
+              <Sparkles size={13} className={activeKeysCount > 0 ? 'text-primary' : 'text-amber-400'} />
+              <span className="ai-pool-label">AI Pool</span>
+              <span className="font-semibold px-1 py-0.2 rounded-full text-[10px] bg-white/10">
+                {activeKeysCount}/{totalKeysCount}
+              </span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {activeKeysCount > 0
+              ? `${activeKeysCount} operational Gemini key(s). Click to view pool or contribute a free key!`
+              : 'All Gemini keys currently exhausted! Click to contribute a free key.'}
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Contribute or report a bug" onClick={() => onOpenDialog('contribution')} className="text-muted-foreground hover:text-foreground">
+              <Github size={17} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Contribute / Report Bug</TooltipContent>
+        </Tooltip>
+
+        {!isAuthLoaded ? null : !user ? (
+          <Button variant="secondary" size="sm" className="login-btn text-xs font-semibold" onClick={() => { window.location.href = getLoginUrl() }}>
+            Login with Discord
+          </Button>
+        ) : (
+          <>
+            {!isVoiceConnected ? (
+              <span className="preview-tag text-amber-400/90 border-amber-400/30">Offline</span>
+            ) : (
+              <span className="preview-tag text-emerald-400/90 border-emerald-500/30">Live</span>
+            )}
+            <IconControl label="Connection settings" onClick={() => onOpenDialog('connection')} disabled={!isVoiceConnected}>
+              <Settings2 />
+            </IconControl>
+            <AccountMenu
+              user={user}
+              activeKeysCount={activeKeysCount}
+              totalKeysCount={totalKeysCount}
+              onOpenAiKeys={onOpenAiKeys}
+              onOpenDialog={onOpenDialog}
+            />
+          </>
+        )}
+      </div>
+    </header>
+  )
+}

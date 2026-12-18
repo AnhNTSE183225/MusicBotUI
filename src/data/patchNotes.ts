@@ -180,7 +180,6 @@ export function usePatchNotesReadState() {
   const [readVersions, setReadVersionsState] = useState<string[]>(() => getReadVersions());
 
   useEffect(() => {
-    setReadVersionsState(getReadVersions());
     const update = () => {
       setReadVersionsState(getReadVersions());
     };

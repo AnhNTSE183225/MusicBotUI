@@ -10,7 +10,7 @@ export interface PatchNotesModalProps {
 }
 
 export function PatchNotesModal({ open, onOpenChange }: PatchNotesModalProps) {
-  const { readVersions, unreadCount, isRead, markAsRead, markAsUnread, markAllAsRead, markAllAsUnread } = usePatchNotesReadState();
+  const { unreadCount, isRead, markAsRead, markAsUnread, markAllAsRead, markAllAsUnread } = usePatchNotesReadState();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

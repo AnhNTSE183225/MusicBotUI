@@ -2,6 +2,17 @@
  * Utilities for analyzing and handling YouTube URLs and playlists on the frontend.
  */
 
+export function optimizeThumbnailUrl(url: string | null | undefined): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (trimmed.includes('i.ytimg.com/vi/') || trimmed.includes('img.youtube.com/vi/')) {
+    if (trimmed.includes('/hqdefault.jpg')) {
+      return trimmed.replace('/hqdefault.jpg', '/maxresdefault.jpg');
+    }
+  }
+  return trimmed;
+}
+
 export function isYouTubePlaylistUrl(query: string): boolean {
   if (!query || typeof query !== 'string') return false;
   const trimmed = query.trim();
