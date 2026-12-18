@@ -140,12 +140,12 @@ export function YoutubeCookiesPanel({
     <div className="rounded-xl border border-white/10 bg-white/5 p-3 space-y-2.5 text-left">
       <CookiesStatusSummary status={status} />
       <p className="text-[11px] text-muted-foreground leading-relaxed">
-        Export Netscape <code className="text-foreground">cookies.txt</code> from a private YouTube login (then close the window) to prevent HTTP 429 / bot checks. Applies immediately with no restart.
+        Paste or load Netscape <code className="text-foreground">cookies.txt</code> or Cookie-Editor <code className="text-foreground">.json</code> from a private YouTube login (then close the window) to prevent HTTP 429 / bot checks. Applies immediately with no restart.
       </p>
       <textarea
-        aria-label="YouTube cookies Netscape content"
+        aria-label="YouTube cookies content"
         rows={3}
-        placeholder="# Netscape HTTP Cookie File..."
+        placeholder="# Netscape HTTP Cookie File... or [{ &quot;domain&quot;: &quot;.youtube.com&quot;, ... }]"
         value={content}
         onChange={(e) => setContent(e.target.value)}
         disabled={busy !== null}
@@ -157,8 +157,8 @@ export function YoutubeCookiesPanel({
         </Button>
         <label className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium cursor-pointer transition-colors">
           <Upload size={12} />
-          <span>Load .txt</span>
-          <input type="file" accept=".txt" className="hidden" onChange={handleFileChange} disabled={busy !== null} />
+          <span>Load .txt / .json</span>
+          <input type="file" accept=".txt,.json" className="hidden" onChange={handleFileChange} disabled={busy !== null} />
         </label>
         {status.cookie_count > 0 && (
           <>

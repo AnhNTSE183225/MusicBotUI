@@ -79,18 +79,21 @@ export function useAiAssistant({
   useEffect(() => {
     if (!currentGuildId || !user) return
     let cancelled = false
-    const loadConfig = async () => {
-      try {
-        const cfg = await getAIAutoQueue(currentGuildId)
+    void getAIAutoQueue(currentGuildId)
+      .then((cfg) => {
         if (cancelled) return
         setAiConfig(cfg)
         setAiAutoPrompt(cfg.prompt || '')
         setAiCount(cfg.count ?? 5)
         setAiThreshold(cfg.threshold ?? 2)
         setAiAutoEnabled(cfg.enabled ?? false)
+        setFormAutoPrompt((prev) => prev || cfg.prompt || '')
+        setFormCount((prev) => (prev === 5 && cfg.count !== undefined ? cfg.count : prev))
+        setFormThreshold((prev) => (prev === 2 && cfg.threshold !== undefined ? cfg.threshold : prev))
         setAiSuggestions([])
         setAiError('')
-      } catch {
+      })
+      .catch(() => {
         if (cancelled) return
         setAiConfig(null)
         setAiAutoPrompt('')
@@ -98,9 +101,7 @@ export function useAiAssistant({
         setAiThreshold(2)
         setAiAutoEnabled(false)
         setAiSuggestions([])
-      }
-    }
-    void loadConfig()
+      })
     return () => { cancelled = true }
   }, [currentGuildId, user])
 

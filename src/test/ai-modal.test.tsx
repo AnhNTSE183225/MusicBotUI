@@ -263,6 +263,9 @@ describe('AI Auto-Queue UI & Fixes', () => {
     const autoFillTab = screen.getByRole('button', { name: /Auto-fill Rules/i })
     fireEvent.click(autoFillTab)
 
+    // Ensure initial guild auto-fill config has hydrated before interacting
+    await screen.findByText('"ambient study"')
+
     // Find modal toggle switch
     const modalToggle = screen.getByRole('switch', { name: /Enable Auto-fill when queue runs low/i })
     expect(modalToggle).toHaveAttribute('aria-checked', 'false')

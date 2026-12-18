@@ -51,7 +51,7 @@ describe('YoutubeCookiesPanel', () => {
     expect(screen.getByText('Expired / Action needed')).toBeInTheDocument()
     expect(screen.getByText(/rate-limited or bot-checked/i)).toBeInTheDocument()
 
-    const textarea = screen.getByLabelText(/YouTube cookies Netscape content/i)
+    const textarea = screen.getByLabelText(/YouTube cookies content/i)
     fireEvent.change(textarea, {
       target: { value: '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tabc' },
     })
