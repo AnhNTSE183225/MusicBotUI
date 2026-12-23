@@ -23,15 +23,6 @@
       <stop offset="50%" stop-color="#00C853" />
       <stop offset="100%" stop-color="#007E33" />
     </linearGradient>
-
-    <filter id="neonGlowFull" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="9" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-
-    <filter id="pocketShadowFull" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.45" />
-    </filter>
     <style>
       .logo-text-primary { fill: #FFFFFF; }
       .logo-text-accent { fill: #00E676; }
@@ -41,7 +32,7 @@
   <!-- Icon Group Shifted into position -->
   <g transform="translate(100, 30)">
     <!-- Musical Notes (Spaced out for breathing room) -->
-    <g filter="url(#neonGlowFull)">
+    <g>
       <!-- Left Note -->
       <g transform="translate(155, 205) rotate(-16)">
         <ellipse cx="25" cy="55" rx="19" ry="14" fill="#1ED760" transform="rotate(-20 25 55)"/>
@@ -58,7 +49,7 @@
     </g>
 
     <!-- Equalizer Bars -->
-    <g filter="url(#neonGlowFull)">
+    <g>
       <rect x="250" y="270" width="34" height="150" rx="17" fill="url(#eqGradFull)" />
       <rect x="300" y="225" width="34" height="195" rx="17" fill="url(#eqGradFull)" />
       <rect x="350" y="180" width="34" height="240" rx="17" fill="url(#eqGradFull)" />
@@ -69,7 +60,7 @@
     </g>
 
     <!-- Pocket -->
-    <g filter="url(#pocketShadowFull)">
+    <g>
       <path d="M 205 350
                C 320 375, 480 375, 595 350
                L 570 590

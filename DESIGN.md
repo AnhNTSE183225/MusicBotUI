@@ -67,16 +67,26 @@ Each row in `.queue-list` must maintain tight vertical density and strict single
 
 ---
 
-## 4. Glassmorphism & Color Ambience
+## 4. Lightweight Ambience & Layered Surfaces (Software-Render Safe)
 
-1. **Ambient Lighting:**
-   - Lighting is derived dynamically from currently displayed album artwork via `.ambient-art` with high blur (`filter: blur(115px)`).
-   - Visual ambience follows the music; avoid static bright or disconnected background decorations.
-2. **Glass Surfaces (`.glass-surface`):**
-   - Subtly translucent with `backdrop-filter: blur(30px)`.
-   - Thin `1px solid var(--border)` outline with soft elevation shadows.
-3. **Contrast:**
-   - Primary foreground text uses `var(--foreground)` for strong readability against dark glass backgrounds.
+> [!IMPORTANT]
+> Per **Rule 11** of `C:\GIT\TECHSTACK\VIBE_CODING_RULES.md`, MusicBotUI MUST stay smooth **even with browser hardware acceleration disabled**. Do NOT reintroduce live full-viewport CSS `filter: blur(...)` or `backdrop-filter: blur(...)`.
+
+1. **Ambient Lighting (Zero Live Blur):**
+   - Derive lighting dynamically from the currently displayed album artwork by sampling dominant colors once on a tiny offscreen `<canvas>` (e.g., `16×16`) and rendering a lightweight CSS `radial-gradient` tinted backdrop (falling back cleanly to a subtle dark emerald/indigo gradient if CORS blocks sampling).
+   - Never apply live `filter: blur(> 12px)` to viewport-sized elements or blur `<main>` behind modals.
+2. **Layered Elevated Surfaces (`.glass-surface`):**
+   - Use crisp translucent-tinted / opaque dark gradients (`linear-gradient(145deg, ...)` with solid underlying tone), thin `1px solid var(--border)` outlines, and restrained static elevation shadows — **zero `backdrop-filter: blur(...)`**.
+   - Locked/auth/voice gate overlays use a semi-opaque dark scrim + reduced `opacity` + `inert` (never stacked blur passes).
+3. **Motion, Assets & High-Frequency Renders:**
+   - Explicit transition properties only (never `transition: all` / `transition-all`).
+   - Infinite animations may touch only `transform` / `opacity` (never `box-shadow`, `filter: drop-shadow`, or `text-shadow`), with `@media (prefers-reduced-motion: reduce)` support.
+   - Apply `will-change: transform` only while actively animating (never permanently on list rows).
+   - Prefer edge linear-gradient fade overlays (`pointer-events: none`) over `mask-image` on scrolling containers and marquees.
+   - Right-size thumbnails (`mqdefault.jpg` for small `38–64px` rows; `maxresdefault.jpg` only for main hero artwork) and keep UI icon SVGs flat (no `<feGaussianBlur>` / `<feDropShadow>`).
+   - Isolate 100 ms playback ticks from the React root tree (ref-driven `scaleX` progress bar, 1 Hz clock state, `React.memo` on rows, structurally stable SSE arrays).
+4. **Contrast:**
+   - Primary foreground text uses `var(--foreground)` for strong readability against dark layered panels.
    - Secondary metadata uses `var(--muted-foreground)` with minimum `0.75` opacity.
 
 ---

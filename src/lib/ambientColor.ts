@@ -1,0 +1,113 @@
+/**
+ * Lightweight artwork dominant-color sampler (zero live CSS blur).
+ * Draws the artwork onto a tiny 16×16 offscreen canvas once per URL and caches
+ * the sampled RGB palette so `.ambient-art` can use a pure CSS radial-gradient.
+ */
+
+export interface AmbientPalette {
+  primary: string
+  secondary: string
+}
+
+const DEFAULT_PALETTE: AmbientPalette = {
+  primary: 'rgb(22, 130, 82)',
+  secondary: 'rgb(38, 62, 118)',
+}
+
+const paletteCache = new Map<string, AmbientPalette>()
+
+function boostColor(r: number, g: number, b: number): string {
+  const avg = (r + g + b) / 3
+  const sat = 1.25
+  const nr = Math.max(0, Math.min(255, Math.round(avg + (r - avg) * sat)))
+  const ng = Math.max(0, Math.min(255, Math.round(avg + (g - avg) * sat)))
+  const nb = Math.max(0, Math.min(255, Math.round(avg + (b - avg) * sat)))
+  return `rgb(${nr}, ${ng}, ${nb})`
+}
+
+export function getCachedAmbientPalette(url: string | null | undefined): AmbientPalette {
+  if (!url) return DEFAULT_PALETTE
+  return paletteCache.get(url) ?? DEFAULT_PALETTE
+}
+
+export function sampleAmbientPalette(
+  url: string | null | undefined,
+  onReady: (palette: AmbientPalette) => void,
+): () => void {
+  if (!url || typeof window === 'undefined' || typeof document === 'undefined') {
+    onReady(DEFAULT_PALETTE)
+    return () => {}
+  }
+
+  const cached = paletteCache.get(url)
+  if (cached) {
+    onReady(cached)
+    return () => {}
+  }
+
+  let cancelled = false
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.decoding = 'async'
+
+  img.onload = () => {
+    if (cancelled) return
+    try {
+      const size = 16
+      const canvas = document.createElement('canvas')
+      canvas.width = size
+      canvas.height = size
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) {
+        onReady(DEFAULT_PALETTE)
+        return
+      }
+      ctx.drawImage(img, 0, 0, size, size)
+      const data = ctx.getImageData(0, 0, size, size).data
+
+      // Average upper-left and lower-right halves for a gentle two-tone glow
+      let r1 = 0, g1 = 0, b1 = 0, c1 = 0
+      let r2 = 0, g2 = 0, b2 = 0, c2 = 0
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4
+          if (data[i + 3] < 128) continue
+          const r = data[i], g = data[i + 1], b = data[i + 2]
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b
+          if (luma < 18 || luma > 240) continue
+          if (x + y < size) {
+            r1 += r; g1 += g; b1 += b; c1++
+          } else {
+            r2 += r; g2 += g; b2 += b; c2++
+          }
+        }
+      }
+
+      const palette: AmbientPalette = {
+        primary: c1 > 0 ? boostColor(r1 / c1, g1 / c1, b1 / c1) : DEFAULT_PALETTE.primary,
+        secondary: c2 > 0 ? boostColor(r2 / c2, g2 / c2, b2 / c2) : (c1 > 0 ? boostColor(r1 / c1, g1 / c1, b1 / c1) : DEFAULT_PALETTE.secondary),
+      }
+      paletteCache.set(url, palette)
+      onReady(palette)
+    } catch {
+      paletteCache.set(url, DEFAULT_PALETTE)
+      onReady(DEFAULT_PALETTE)
+    }
+  }
+
+  img.onerror = () => {
+    if (cancelled) return
+    onReady(DEFAULT_PALETTE)
+  }
+
+  img.src = url
+  return () => {
+    cancelled = true
+    img.onload = null
+    img.onerror = null
+  }
+}
+
+export function buildAmbientGradient(palette: AmbientPalette): string {
+  return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 38%, transparent), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 32%, transparent), transparent 70%)`
+}

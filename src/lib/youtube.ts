@@ -13,6 +13,22 @@ export function optimizeThumbnailUrl(url: string | null | undefined): string {
   return trimmed;
 }
 
+/**
+ * Right-sized thumbnail URL for small list rows (32–64px) and ambient color sampling.
+ * Avoids decoding 1280×720 maxresdefault JPEGs for tiny thumbnails and prevents 404 fallbacks.
+ */
+export function optimizeSmallThumbnailUrl(url: string | null | undefined): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (trimmed.includes('i.ytimg.com/vi/') || trimmed.includes('img.youtube.com/vi/')) {
+    return trimmed
+      .replace('/maxresdefault.jpg', '/mqdefault.jpg')
+      .replace('/sddefault.jpg', '/mqdefault.jpg')
+      .replace('/hqdefault.jpg', '/mqdefault.jpg');
+  }
+  return trimmed;
+}
+
 export function isYouTubePlaylistUrl(query: string): boolean {
   if (!query || typeof query !== 'string') return false;
   const trimmed = query.trim();
