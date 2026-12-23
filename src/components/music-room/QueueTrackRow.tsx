@@ -1,9 +1,9 @@
-import { AlertTriangle, Pause, Play, X } from 'lucide-react'
+import { AlertTriangle, Clock3, Loader2, Pause, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
-import type { DiscordUser, PlaybackStatus } from '@/lib/api'
+import type { DiscordUser, PlaybackStatus, QueueSongStatus } from '@/lib/api'
 import { formatTime, type Track } from '@/types/music'
 
 interface QueueTrackRowProps {
@@ -14,21 +14,35 @@ interface QueueTrackRowProps {
   stopped: boolean
   user: DiscordUser | null
   onTogglePlay: () => void
-  onSkipTo: (index: number) => void
-  onRemove: (index: number) => void
+  onSkipTo: (index: number, queueId?: string) => void
+  onRemove: (index: number, queueId?: string) => void
 }
 
 function QueueRowArtwork({
   track,
+  trackStatus,
   isCurrent,
   playing,
   onPlayClick,
 }: {
   track: Track
+  trackStatus: QueueSongStatus
   isCurrent: boolean
   playing: boolean
   onPlayClick: () => void
 }) {
+  if (trackStatus === 'pending' || trackStatus === 'loading') {
+    return (
+      <div className="queue-art flex items-center justify-center rounded-[4px] border border-white/10 bg-white/5 text-muted-foreground">
+        {trackStatus === 'loading' ? (
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+        ) : (
+          <Clock3 className="h-4 w-4 text-amber-300/80" aria-hidden="true" />
+        )}
+      </div>
+    )
+  }
+
   const playLabel = isCurrent ? (playing ? 'Pause' : 'Resume') : `Play ${track.title} next`
   return (
     <div className="queue-art">
@@ -45,19 +59,23 @@ function QueueRowArtwork({
           }
         }}
       />
-      <Button variant="ghost" size="icon" aria-label={playLabel} className="queue-play" onClick={onPlayClick}>
-        {isCurrent && playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
-      </Button>
+      {trackStatus !== 'error' && (
+        <Button variant="ghost" size="icon" aria-label={playLabel} className="queue-play" onClick={onPlayClick}>
+          {isCurrent && playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+        </Button>
+      )}
     </div>
   )
 }
 
 function QueueRowBadge({
+  trackStatus,
   isCurrent,
   status,
   playing,
   hasError,
 }: {
+  trackStatus: QueueSongStatus
   isCurrent: boolean
   status?: PlaybackStatus
   playing: boolean
@@ -67,9 +85,23 @@ function QueueRowBadge({
     const label = status === 'loading' ? 'LOADING...' : playing ? 'NOW PLAYING' : 'PAUSED'
     return <span className="now-playing-badge">{label}</span>
   }
-  if (hasError) {
+  if (trackStatus === 'pending') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-300 shrink-0">
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-200 shrink-0">
+        Queued
+      </span>
+    )
+  }
+  if (trackStatus === 'loading') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-300 shrink-0 animate-pulse">
+        Resolving...
+      </span>
+    )
+  }
+  if (hasError || trackStatus === 'error') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-300 shrink-0">
         Unavailable
       </span>
     )
@@ -89,10 +121,12 @@ export function QueueTrackRow({
   onRemove,
 }: QueueTrackRowProps) {
   const index = track.originalIndex ?? 0
+  const trackStatus: QueueSongStatus = track.status ?? (track.error ? 'error' : 'ready')
+  const isResolving = trackStatus === 'pending' || trackStatus === 'loading'
   const showEqualizer = isCurrent && playing && !stopped
 
   return (
-    <div className={`queue-row ${isCurrent ? 'is-current' : ''} ${track.error ? 'border border-red-500/35 bg-red-500/5' : ''}`}>
+    <div className={`queue-row ${isCurrent ? 'is-current' : ''} ${track.error ? 'border border-red-500/35 bg-red-500/5' : ''} ${isResolving ? 'opacity-85' : ''}`}>
       <span className={`track-number ${isCurrent ? 'text-primary font-semibold flex items-center justify-center' : ''}`}>
         {showEqualizer ? (
           <span className="equalizer is-playing" aria-label="Now playing"><i /><i /><i /></span>
@@ -103,16 +137,22 @@ export function QueueTrackRow({
 
       <QueueRowArtwork
         track={track}
+        trackStatus={trackStatus}
         isCurrent={isCurrent}
         playing={playing}
-        onPlayClick={() => (isCurrent ? onTogglePlay() : onSkipTo(index))}
+        onPlayClick={() => (isCurrent ? onTogglePlay() : onSkipTo(index, track.queueId))}
       />
 
       <div className="queue-track-info">
         <h3 className="min-w-0">
           <MarqueeText text={track.title} className="w-full min-w-0" active={isCurrent || undefined} hoverOnly={!isCurrent} />
         </h3>
-        <MarqueeText text={track.artist} className="min-w-0 text-[11px] text-muted-foreground mt-0.5" active={isCurrent || undefined} hoverOnly={!isCurrent} />
+        <MarqueeText
+          text={trackStatus === 'loading' ? 'Fetching track info…' : track.artist}
+          className="min-w-0 text-[11px] text-muted-foreground mt-0.5"
+          active={isCurrent || undefined}
+          hoverOnly={!isCurrent}
+        />
         <div className="queue-requester">
           <span>Added by</span>
           <RequesterAvatar
@@ -133,9 +173,13 @@ export function QueueTrackRow({
         )}
       </div>
 
-      <QueueRowBadge isCurrent={isCurrent} status={status} playing={playing} hasError={Boolean(track.error)} />
-      <span className="track-duration">{formatTime(track.duration)}</span>
-      <IconControl label={`Remove ${track.title}`} onClick={() => onRemove(index)} className="remove-track">
+      <QueueRowBadge trackStatus={trackStatus} isCurrent={isCurrent} status={status} playing={playing} hasError={Boolean(track.error)} />
+      <span className="track-duration">{isResolving ? '—' : formatTime(track.duration)}</span>
+      <IconControl
+        label={isResolving ? `Cancel ${track.title}` : `Remove ${track.title}`}
+        onClick={() => onRemove(index, track.queueId)}
+        className="remove-track"
+      >
         <X size={15} />
       </IconControl>
     </div>

@@ -2,11 +2,13 @@ import ocean from '@/assets/ocean-drive.jpg'
 import dunes from '@/assets/sundown.jpg'
 import coast from '@/assets/coastline.jpg'
 import logoIcon from '@/assets/logo_icon.svg'
-import type { DiscordUser, LyricLinePayload, LyricWordPayload, LyricsPayload, QueueSong } from '@/lib/api'
+import type { DiscordUser, LyricLinePayload, LyricWordPayload, LyricsPayload, QueueSong, QueueSongStatus } from '@/lib/api'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
 
 export type Track = {
   id: string
+  queueId?: string | undefined
+  status?: QueueSongStatus | undefined
   title: string
   artist: string
   album: string
@@ -78,8 +80,11 @@ export function resolveDiscordAvatarUrl(user: DiscordUser | null): string | null
 export function mapSongToTrack(song: QueueSong, id: string, originalIndex?: number): Track {
   const requestedBy = song.requester_handle || song.requester_name || 'Unknown'
   const isAi = song.requester_handle === 'AI Auto-Queue' || song.requester_avatar === '/logo_icon.svg'
+  const status: QueueSongStatus = song.status ?? (song.error ? 'error' : 'ready')
   return {
     id,
+    ...(song.queue_id ? { queueId: song.queue_id } : {}),
+    status,
     title: song.title,
     artist: song.artist || 'Unknown Artist',
     album: 'Discord',

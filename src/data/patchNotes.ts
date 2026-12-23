@@ -12,6 +12,19 @@ export const READ_PATCH_STORAGE_KEY = 'musicbot_read_patch_versions';
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-23',
+    headline: 'Asynchronous Song Queueing & Real-Time Track Status',
+    summary: 'Add as many songs as you want without waiting—requests are queued immediately in exact order and resolved safely in the background with live progress badges.',
+    details: [
+      'Non-blocking song input: paste links, search queries, or drag-and-drop multiple songs back-to-back without disabling the input bar',
+      'Backend ingestion queue with 202 Accepted responses and fair round-robin worker scheduling across listeners',
+      'Strict submission-order playback with live QUEUED, RESOLVING..., and Unavailable badges streamed instantly over SSE',
+      'Safe mid-flight cancellation: remove any queued or resolving song using stable track IDs without index-shift mistakes',
+      'Faster single-song AI confirmation: skips redundant metadata extraction when preview details are already available',
+    ],
+  },
+  {
     version: '1.5.2',
     date: '2026-11-05',
     headline: 'Schedule Reliability, Exact Event Reminders & Faster Song Queueing',

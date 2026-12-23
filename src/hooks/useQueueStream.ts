@@ -87,14 +87,14 @@ function parseSseSnapshot(rawJson: string): ParsedSseState | null {
   let current: Track | null = null
   let position = 0
   if (state.current && isTrackActive) {
-    current = mapSongToTrack(state.current, 'current')
+    current = mapSongToTrack(state.current, state.current.queue_id || 'current')
     const rawPos = typeof state.position === 'number' ? state.position : 0
     const dur = state.current.duration || 0
     position = dur > 0 ? Math.min(rawPos, dur) : rawPos
   }
 
   const queue: Track[] = Array.isArray(state.queue)
-    ? state.queue.map((q: QueueSong, i: number) => mapSongToTrack(q, `q-${i}`, i))
+    ? state.queue.map((q: QueueSong, i: number) => mapSongToTrack(q, q.queue_id || `q-${i}`, i))
     : []
 
   const playbackError = typeof state.playback_error === 'string' && state.playback_error.trim()

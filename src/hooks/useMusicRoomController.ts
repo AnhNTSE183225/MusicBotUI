@@ -52,9 +52,15 @@ function usePlaybackControls({
   anchorSyncPosition: (pos: number) => void
 }) {
   const [query, setQuery] = useState('')
-  const [addSongStatus, setAddSongStatus] = useState<'idle' | 'loading'>('idle')
-  const [pendingSongQuery, setPendingSongQuery] = useState('')
-  const addingSongRef = useRef(false)
+  const [inFlightCount, setInFlightCount] = useState(0)
+  const submitQueueRef = useRef<Array<{ guildId: string; url: string }>>([])
+  const dispatchingRef = useRef(false)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   const handleSummon = useCallback(async () => {
     if (!currentGuildId || !isVoiceConnected) return
@@ -95,51 +101,70 @@ function usePlaybackControls({
     }
   }, [currentGuildId, isVoiceConnected, isGuildAdmin, volume, setVolume, setNotice])
 
-  const queueSongUrl = useCallback(async (rawUrl: string): Promise<boolean> => {
+  const drainSubmitQueue = useCallback(async () => {
+    if (dispatchingRef.current) return
+    dispatchingRef.current = true
+    try {
+      while (submitQueueRef.current.length > 0) {
+        const nextItem = submitQueueRef.current.shift()
+        if (!nextItem) break
+        try {
+          const res = await addSong(nextItem.guildId, nextItem.url)
+          if (mountedRef.current) {
+            setNotice(
+              res?.position
+                ? `Queued (#${res.position}) · Processing in background`
+                : 'Added to queue',
+            )
+          }
+        } catch (e: unknown) {
+          if (mountedRef.current) {
+            const msg = getErrorMessage(e, 'Video is unavailable or failed to add song')
+            setTrackError(msg)
+            setNotice(msg)
+          }
+        } finally {
+          if (mountedRef.current) {
+            setInFlightCount((prev) => Math.max(0, prev - 1))
+          }
+        }
+      }
+    } finally {
+      dispatchingRef.current = false
+    }
+  }, [setNotice, setTrackError])
+
+  const queueSongUrl = useCallback((rawUrl: string): boolean => {
     const trimmed = rawUrl.trim()
-    if (!trimmed || addingSongRef.current) return false
+    if (!trimmed) return false
     if (!currentGuildId) { setNotice('Please select a server first'); return false }
     if (!isVoiceConnected) { setNotice('Join a voice channel to play music'); return false }
-    addingSongRef.current = true
-    setAddSongStatus('loading')
-    setPendingSongQuery(trimmed)
+    submitQueueRef.current.push({ guildId: currentGuildId, url: stripPlaylistFromUrl(trimmed) })
+    setInFlightCount((prev) => prev + 1)
     setTrackError(null)
-    setNotice('Processing track request...')
-    try {
-      await addSong(currentGuildId, stripPlaylistFromUrl(trimmed))
-      setNotice('Added to queue')
-      return true
-    } catch (e: unknown) {
-      const msg = getErrorMessage(e, 'Video is unavailable or failed to add song')
-      setTrackError(msg)
-      setNotice(msg)
-      return false
-    } finally {
-      addingSongRef.current = false
-      setAddSongStatus('idle')
-      setPendingSongQuery('')
-    }
-  }, [currentGuildId, isVoiceConnected, setNotice, setTrackError])
+    void drainSubmitQueue()
+    return true
+  }, [currentGuildId, isVoiceConnected, setNotice, setTrackError, drainSubmitQueue])
 
-  const handleAddSong = useCallback(async (e: FormEvent) => {
+  const handleAddSong = useCallback((e: FormEvent) => {
     e.preventDefault()
-    if (!query.trim() || addingSongRef.current) return
-    if (await queueSongUrl(query)) setQuery('')
+    if (!query.trim()) return
+    if (queueSongUrl(query)) setQuery('')
   }, [query, queueSongUrl])
 
-  const handleSkipTo = useCallback(async (index: number) => {
+  const handleSkipTo = useCallback(async (index: number, queueId?: string) => {
     if (!currentGuildId || !isVoiceConnected) return
     setTrackError(null)
-    try { await controlSkipTo(currentGuildId, index + 1) } catch (e: unknown) {
+    try { await controlSkipTo(currentGuildId, index + 1, queueId) } catch (e: unknown) {
       const msg = getErrorMessage(e, 'Track is unavailable or failed to play')
       setTrackError(msg)
       setNotice(msg)
     }
   }, [currentGuildId, isVoiceConnected, setTrackError, setNotice])
 
-  const handleRemove = useCallback(async (index: number) => {
+  const handleRemove = useCallback(async (index: number, queueId?: string) => {
     if (!currentGuildId || !isVoiceConnected) return
-    try { await controlRemove(currentGuildId, index + 1) } catch (e: unknown) { setNotice(getErrorMessage(e, 'Action failed')) }
+    try { await controlRemove(currentGuildId, index + 1, queueId) } catch (e: unknown) { setNotice(getErrorMessage(e, 'Action failed')) }
   }, [currentGuildId, isVoiceConnected, setNotice])
 
   const handleClearQueue = useCallback(async () => {
@@ -148,7 +173,7 @@ function usePlaybackControls({
   }, [currentGuildId, setNotice])
 
   return {
-    query, setQuery, isAddingSong: addSongStatus === 'loading', pendingSongQuery,
+    query, setQuery, inFlightCount,
     handleSummon, handleSkip, handleStop, handleTogglePlay, handleLoop, handleVolume,
     queueSongUrl, handleAddSong, handleSkipTo, handleRemove, handleClearQueue,
   }
@@ -234,6 +259,12 @@ export function useMusicRoomController() {
   const { events: scheduleEvents, members: scheduleMembers } = useScheduleStore(SCHEDULE_TEMPORARILY_DISABLED ? null : session.currentGuildId)
   const pendingInvites = useMemo(() => countPendingInvites(scheduleEvents, session.user?.id || '', scheduleMembers), [scheduleEvents, session.user?.id, scheduleMembers])
 
+  const processingCount = useMemo(
+    () =>
+      controls.inFlightCount +
+      stream.queue.filter((t) => t.status === 'pending' || t.status === 'loading').length,
+    [controls.inFlightCount, stream.queue],
+  )
   const totalSeconds = useMemo(() => stream.queue.reduce((sum, t) => sum + t.duration, 0), [stream.queue])
   const totalPages = Math.ceil(stream.queue.length / ITEMS_PER_PAGE) || 1
   const currentPage = pageOverride && pageOverride.queueIndex === stream.queueIndex
@@ -272,7 +303,7 @@ export function useMusicRoomController() {
     notice, setNotice, dialog, setDialog: handleSetDialog, activeTab, handleTabChange, toggleLyrics,
     patchNotesOpen, setPatchNotesOpen, playlistModalOpen, setPlaylistModalOpen,
     playlistModalInitialUrl, setPlaylistModalInitialUrl, queuePanelRef, unreadCount,
-    isDraggingOver, pendingInvites, totalSeconds, totalPages, validCurrentPage, paginatedQueue,
+    isDraggingOver, pendingInvites, processingCount, totalSeconds, totalPages, validCurrentPage, paginatedQueue,
     displayCurrent: stream.current || idleTrack,
     activeTrackError: trackError || (stream.serverPlaybackError && stream.serverPlaybackError !== stream.dismissedServerError ? stream.serverPlaybackError : null),
     autoQueueDisplayPrompt: (ai.aiConfig?.prompt || ai.aiAutoPrompt || '').trim(),

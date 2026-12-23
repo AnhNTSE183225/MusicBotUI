@@ -135,9 +135,9 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
           totalSeconds: r.totalSeconds, validCurrentPage: r.validCurrentPage, totalPages: r.totalPages,
         }}
         addTrack={{
-          query: controls.query, isAddingSong: controls.isAddingSong, pendingSongQuery: controls.pendingSongQuery,
+          query: controls.query, processingCount: r.processingCount,
           activeTrackError: r.activeTrackError, onQueryChange: controls.setQuery,
-          onSubmitAddSong: (e) => { void controls.handleAddSong(e) },
+          onSubmitAddSong: (e) => { controls.handleAddSong(e) },
           onOpenPlaylistModal: (url) => { r.setPlaylistModalInitialUrl(url); r.setPlaylistModalOpen(true) },
           onDismissTrackError: r.dismissTrackError,
         }}
@@ -157,8 +157,8 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
         actions={{
           onTabChange: r.handleTabChange,
           onTogglePlay: () => { void controls.handleTogglePlay() },
-          onSkipTo: (idx) => { void controls.handleSkipTo(idx) },
-          onRemove: (idx) => { void controls.handleRemove(idx) },
+          onSkipTo: (idx, queueId) => { void controls.handleSkipTo(idx, queueId) },
+          onRemove: (idx, queueId) => { void controls.handleRemove(idx, queueId) },
           onClearQueue: () => { void controls.handleClearQueue() },
           onPageChange: (page) => r.setPageOverride({ queueIndex: stream.queueIndex, page }),
         }}

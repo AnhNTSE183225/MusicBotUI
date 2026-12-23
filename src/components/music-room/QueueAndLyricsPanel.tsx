@@ -46,8 +46,7 @@ export interface QueueListSnapshot {
 
 export interface AddTrackState {
   query: string
-  isAddingSong: boolean
-  pendingSongQuery: string
+  processingCount: number
   activeTrackError: string | null
   onQueryChange: (val: string) => void
   onSubmitAddSong: (e: FormEvent) => void
@@ -83,8 +82,8 @@ export interface LyricsPanelState {
 export interface QueuePanelActions {
   onTabChange: (tab: 'queue' | 'lyrics') => void
   onTogglePlay: () => void
-  onSkipTo: (index: number) => void
-  onRemove: (index: number) => void
+  onSkipTo: (index: number, queueId?: string) => void
+  onRemove: (index: number, queueId?: string) => void
   onClearQueue: () => void
   onPageChange: (page: number) => void
 }
@@ -103,6 +102,7 @@ export interface QueueAndLyricsPanelProps {
 }
 
 function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
+  const isProcessing = addTrack.processingCount > 0
   return (
     <>
       <form className="add-track" onSubmit={addTrack.onSubmitAddSong}>
@@ -111,7 +111,6 @@ function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
           aria-label="Song search or URL"
           placeholder="Paste a link or search for a song"
           value={addTrack.query}
-          disabled={addTrack.isAddingSong}
           onChange={(event) => addTrack.onQueryChange(event.target.value)}
         />
         <Tooltip>
@@ -121,7 +120,6 @@ function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
               variant="ghost"
               size="icon"
               aria-label="Add playlist"
-              disabled={addTrack.isAddingSong}
               className="h-[27px] w-[27px] text-muted-foreground hover:text-foreground shrink-0"
               onClick={() => {
                 const trimmed = addTrack.query.trim()
@@ -138,14 +136,16 @@ function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
           </TooltipTrigger>
           <TooltipContent>Add playlist</TooltipContent>
         </Tooltip>
-        <Button size="icon" aria-label="Add to queue" aria-busy={addTrack.isAddingSong} disabled={!addTrack.query.trim() || addTrack.isAddingSong} type="submit">
-          {addTrack.isAddingSong ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus />}
+        <Button size="icon" aria-label="Add to queue" disabled={!addTrack.query.trim()} type="submit">
+          <Plus />
         </Button>
       </form>
-      {addTrack.isAddingSong && (
-        <div role="status" aria-live="polite" className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+      {isProcessing && (
+        <div role="status" aria-live="polite" className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
           <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-          <span className="truncate">Adding song to queue{addTrack.pendingSongQuery ? `: ${addTrack.pendingSongQuery}` : '...'}</span>
+          <span className="truncate">
+            Processing {addTrack.processingCount} queued track{addTrack.processingCount === 1 ? '' : 's'} in background…
+          </span>
         </div>
       )}
       {addTrack.activeTrackError && (

@@ -221,6 +221,7 @@ export async function getGuilds(): Promise<{ guilds: GuildSession[] }> {
 }
 
 export type PlaybackStatus = 'disconnected' | 'idle' | 'loading' | 'playing' | 'paused';
+export type QueueSongStatus = 'pending' | 'loading' | 'ready' | 'error';
 
 export interface QueueSongMetadata {
     url?: string;
@@ -229,6 +230,7 @@ export interface QueueSongMetadata {
     album?: string | null;
     thumbnail?: string | null;
     duration?: number;
+    status?: QueueSongStatus;
     queue_id?: string | null;
     error?: string | null;
 }
@@ -289,6 +291,8 @@ export interface ControlActionResponse {
     required?: number;
     volume?: number;
     added_count?: number;
+    queue_id?: string;
+    position?: number;
 }
 
 export interface LyricWordPayload {
@@ -367,19 +371,19 @@ export async function controlVolume(guildId: string, volume: number): Promise<Co
     });
 }
 
-export async function controlSkipTo(guildId: string, index: number): Promise<ControlActionResponse> {
+export async function controlSkipTo(guildId: string, index: number, queueId?: string): Promise<ControlActionResponse> {
     return await fetchApi<ControlActionResponse>(`/controls/${guildId}/skipto`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ index })
+        body: JSON.stringify(queueId ? { index, queue_id: queueId } : { index })
     });
 }
 
-export async function controlRemove(guildId: string, index: number): Promise<ControlActionResponse> {
+export async function controlRemove(guildId: string, index: number, queueId?: string): Promise<ControlActionResponse> {
     return await fetchApi<ControlActionResponse>(`/controls/${guildId}/remove`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ index })
+        body: JSON.stringify(queueId ? { index, queue_id: queueId } : { index })
     });
 }
 

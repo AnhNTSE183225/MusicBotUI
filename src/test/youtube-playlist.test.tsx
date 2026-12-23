@@ -40,6 +40,7 @@ vi.mock('@/lib/api', async () => {
     previewPlaylist: vi.fn(),
     addPlaylist: vi.fn(),
     addSong: vi.fn(),
+    controlRemove: vi.fn().mockResolvedValue({ status: 'success' }),
   }
 })
 
@@ -462,6 +463,25 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
       expect(api.addSong).toHaveBeenCalledWith('guild1', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
       expect(screen.getByText('Added to queue')).toBeInTheDocument()
     })
+
+    // Second drop while a previous request is still unresolved should also be accepted
+    let resolveDrop1!: (val: api.ControlActionResponse) => void
+    vi.mocked(api.addSong)
+      .mockImplementationOnce(() => new Promise(resolve => { resolveDrop1 = resolve }))
+      .mockResolvedValueOnce({ status: 'queued', queue_id: 'q-drop-2', position: 2 })
+
+    fireEvent.drop(window, {
+      dataTransfer: { getData: (format: string) => format === 'text/uri-list' ? 'https://www.youtube.com/watch?v=secondDrop1' : '' }
+    })
+    fireEvent.drop(window, {
+      dataTransfer: { getData: (format: string) => format === 'text/uri-list' ? 'https://www.youtube.com/watch?v=secondDrop2' : '' }
+    })
+    resolveDrop1({ status: 'queued', queue_id: 'q-drop-1', position: 1 })
+
+    await waitFor(() => {
+      expect(api.addSong).toHaveBeenCalledWith('guild1', 'https://www.youtube.com/watch?v=secondDrop1')
+      expect(api.addSong).toHaveBeenCalledWith('guild1', 'https://www.youtube.com/watch?v=secondDrop2')
+    })
   })
 
   it('cancels drag overlay on Escape key press', async () => {
@@ -489,10 +509,10 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
     })
   })
 
-  it('shows processing acknowledgment and prevents duplicate addSong calls while request is in flight', async () => {
-    let resolveAdd!: (val: api.ControlActionResponse) => void
+  it('allows rapid non-blocking submissions in FIFO order without disabling the input bar', async () => {
+    const resolvers: Array<(val: api.ControlActionResponse) => void> = []
     vi.mocked(api.addSong).mockImplementation(
-      () => new Promise(resolve => { resolveAdd = resolve })
+      () => new Promise(resolve => { resolvers.push(resolve) })
     )
 
     const Component = Route.options.component!
@@ -505,33 +525,91 @@ describe('UI Integration & Dedicated Playlist Button vs Normal Paste', () => {
     const searchInput = screen.getByPlaceholderText(/Paste a link or search for a song/i) as HTMLInputElement
     const addBtn = screen.getByRole('button', { name: /Add to queue/i })
 
-    fireEvent.change(searchInput, {
-      target: { value: 'https://www.youtube.com/watch?v=XUrmskUYoas' },
-    })
-
-    // First submit
+    // Submit 3 songs rapidly while the first request is still pending
+    fireEvent.change(searchInput, { target: { value: 'https://www.youtube.com/watch?v=songOne1111' } })
     fireEvent.click(addBtn)
+    expect(searchInput).not.toBeDisabled()
+    expect(searchInput.value).toBe('')
+
+    fireEvent.change(searchInput, { target: { value: 'https://www.youtube.com/watch?v=songTwo2222' } })
+    fireEvent.click(addBtn)
+    expect(searchInput.value).toBe('')
+
+    fireEvent.change(searchInput, { target: { value: 'https://www.youtube.com/watch?v=songThr3333' } })
+    fireEvent.click(addBtn)
+    expect(searchInput.value).toBe('')
 
     await waitFor(() => {
-      expect(addBtn).toBeDisabled()
-      expect(addBtn).toHaveAttribute('aria-busy', 'true')
-      expect(searchInput).toBeDisabled()
-      expect(screen.getByText(/Adding song to queue/i).closest('[role="status"]')).toBeInTheDocument()
+      expect(screen.getByText(/Processing 3 queued tracks in background/i).closest('[role="status"]')).toBeInTheDocument()
     })
 
-    // Attempt spam clicks/submits while request is still pending
-    fireEvent.click(addBtn)
-    fireEvent.submit(searchInput.closest('form')!)
+    // First request is sent first; second waits briefly for 202 so submission order is guaranteed
     expect(api.addSong).toHaveBeenCalledTimes(1)
+    expect(api.addSong).toHaveBeenNthCalledWith(1, 'guild1', 'https://www.youtube.com/watch?v=songOne1111')
 
-    // Complete request -> UI re-enables and clears input
-    resolveAdd({ status: 'success' })
+    resolvers[0]({ status: 'queued', queue_id: 'q1', position: 1 })
+    await waitFor(() => {
+      expect(api.addSong).toHaveBeenCalledTimes(2)
+      expect(api.addSong).toHaveBeenNthCalledWith(2, 'guild1', 'https://www.youtube.com/watch?v=songTwo2222')
+    })
+
+    resolvers[1]({ status: 'queued', queue_id: 'q2', position: 2 })
+    await waitFor(() => {
+      expect(api.addSong).toHaveBeenCalledTimes(3)
+      expect(api.addSong).toHaveBeenNthCalledWith(3, 'guild1', 'https://www.youtube.com/watch?v=songThr3333')
+    })
+
+    resolvers[2]({ status: 'queued', queue_id: 'q3', position: 3 })
+    await waitFor(() => {
+      expect(screen.queryByText(/Processing \d+ queued track/i)).not.toBeInTheDocument()
+      expect(screen.getByText('Queued (#3) · Processing in background')).toBeInTheDocument()
+    })
+  })
+
+  it('renders QUEUED and RESOLVING badges from SSE and passes queue_id when cancelling', async () => {
+    const Component = Route.options.component!
+    render(<Component />)
 
     await waitFor(() => {
-      expect(screen.queryByText(/Adding song to queue/i)).not.toBeInTheDocument()
-      expect(searchInput).not.toBeDisabled()
-      expect(searchInput.value).toBe('')
-      expect(screen.getByText('Added to queue')).toBeInTheDocument()
+      expect(MockEventSource.instances.length).toBeGreaterThan(0)
+    })
+
+    const es = MockEventSource.instances[0]
+    es.emit({
+      status: 'idle',
+      bot_connected: true,
+      current: null,
+      queue_index: -1,
+      queue: [
+        {
+          queue_id: 'qid-loading-1',
+          title: 'Resolving Query',
+          artist: 'Waiting to resolve…',
+          duration: 0,
+          status: 'loading',
+          requester_name: 'Alice',
+        },
+        {
+          queue_id: 'qid-pending-2',
+          title: 'https://www.youtube.com/watch?v=pending2',
+          artist: 'Waiting to resolve…',
+          duration: 0,
+          status: 'pending',
+          requester_name: 'Bob',
+        },
+      ],
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Resolving...')).toBeInTheDocument()
+      expect(screen.getByText('Queued')).toBeInTheDocument()
+      expect(screen.getByText(/Processing 2 queued tracks in background/i)).toBeInTheDocument()
+    })
+
+    // Cancel button passes stable queue_id alongside 1-based index
+    fireEvent.click(screen.getByRole('button', { name: /Cancel Resolving Query/i }))
+    await waitFor(() => {
+      expect(api.controlRemove).toHaveBeenCalledWith('guild1', 1, 'qid-loading-1')
     })
   })
 
