@@ -76,7 +76,8 @@ Each row in `.queue-list` must maintain tight vertical density and strict single
    - Derive lighting dynamically from the currently displayed album artwork by sampling dominant colors once on a tiny offscreen `<canvas>` (e.g., `16×16`) and rendering a lightweight CSS `radial-gradient` tinted backdrop (falling back cleanly to a subtle dark emerald/indigo gradient if CORS blocks sampling).
    - Never apply live `filter: blur(> 12px)` to viewport-sized elements or blur `<main>` behind modals.
 2. **Layered Elevated Surfaces (`.glass-surface`):**
-   - Use crisp translucent-tinted / opaque dark gradients (`linear-gradient(145deg, ...)` with solid underlying tone), thin `1px solid var(--border)` outlines, and restrained static elevation shadows — **zero `backdrop-filter: blur(...)`**.
+   - Use crisp solid opaque dark surfaces (`var(--surface-bottom)`), thin `1px solid var(--border)` outlines, `isolation: isolate`, and restrained static elevation shadows — **zero `backdrop-filter: blur(...)`**.
+   - Scrollable containers (`.queue-list`) MUST set a **solid opaque background + `contain: layout paint`** so CPU software scrolling uses fast pixel blitting instead of re-rasterizing gradients every frame.
    - Locked/auth/voice gate overlays use a semi-opaque dark scrim + reduced `opacity` + `inert` (never stacked blur passes).
 3. **Motion, Assets & High-Frequency Renders:**
    - Explicit transition properties only (never `transition: all` / `transition-all`).

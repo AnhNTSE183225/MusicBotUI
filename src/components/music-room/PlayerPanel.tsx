@@ -1,3 +1,4 @@
+import { memo, useEffect, useRef } from 'react'
 import {
   AudioLines,
   Headphones,
@@ -39,6 +40,8 @@ export interface PlayerPlaybackState {
   loop: boolean
   volume: number
   position: number
+  getExactPosition?: (() => number) | undefined
+  subscribePosition?: ((listener: (pos: number) => void) => () => void) | undefined
   votes: VoteCounts
 }
 
@@ -78,13 +81,43 @@ function PlayerTrackContext({ track, user }: { track: Track; user: DiscordUser |
   )
 }
 
-function PlayerProgressBar({ duration, position, stopped }: { duration: number; position: number; stopped: boolean }) {
+function PlayerProgressBar({
+  duration,
+  position,
+  playing,
+  stopped,
+  getExactPosition,
+  subscribePosition,
+}: {
+  duration: number
+  position: number
+  playing: boolean
+  stopped: boolean
+  getExactPosition?: (() => number) | undefined
+  subscribePosition?: ((listener: (pos: number) => void) => () => void) | undefined
+}) {
+  const fillRef = useRef<HTMLDivElement>(null)
   const clampedPos = stopped ? 0 : (duration > 0 ? Math.min(position, duration) : position)
-  const safeMax = duration > 0 ? duration : 1
+
+  useEffect(() => {
+    const applyRatio = (pos: number) => {
+      if (!fillRef.current) return
+      const ratio = stopped || duration <= 0 ? 0 : Math.max(0, Math.min(1, pos / duration))
+      fillRef.current.style.transform = `scaleX(${ratio})`
+    }
+
+    applyRatio(getExactPosition ? getExactPosition() : position)
+    if (!subscribePosition) return
+    const unsub = subscribePosition((nextPos) => {
+      applyRatio(nextPos)
+    })
+    return unsub
+  }, [duration, position, playing, stopped, getExactPosition, subscribePosition])
+
   return (
     <div className="progress-area">
-      <div className="progress-track" role="progressbar" aria-label="Track progress" aria-valuenow={clampedPos} aria-valuemin={0} aria-valuemax={duration}>
-        <progress value={duration > 0 ? clampedPos : 0} max={safeMax} />
+      <div className="progress-track" role="progressbar" aria-label="Track progress" aria-valuenow={Math.floor(clampedPos)} aria-valuemin={0} aria-valuemax={duration}>
+        <div ref={fillRef} className="progress-fill" />
       </div>
       <div className="time-labels">
         <span>{formatTime(clampedPos)}</span>
@@ -159,7 +192,7 @@ function PlayerVolumeBar({
   )
 }
 
-export function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerPanelProps) {
+export const PlayerPanel = memo(function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerPanelProps) {
   const isLoading = !playback.stopped && playback.status === 'loading'
   const statusLabel = playback.stopped
     ? 'PLAYBACK STOPPED'
@@ -205,7 +238,14 @@ export function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerP
       </div>
 
       <PlayerTrackContext track={displayCurrent} user={room.user} />
-      <PlayerProgressBar duration={displayCurrent.duration} position={playback.position} stopped={playback.stopped} />
+      <PlayerProgressBar
+        duration={displayCurrent.duration}
+        position={playback.position}
+        playing={playback.playing}
+        stopped={playback.stopped}
+        getExactPosition={playback.getExactPosition}
+        subscribePosition={playback.subscribePosition}
+      />
       <PlayerControlsBar playback={playback} activeTab={room.activeTab} actions={actions} />
       <PlayerVolumeBar volume={playback.volume} isGuildAdmin={room.isGuildAdmin} onVolumeChange={actions.onVolumeChange} />
 
@@ -216,4 +256,4 @@ export function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerP
       </div>
     </section>
   )
-}
+})

@@ -12,6 +12,19 @@ export const READ_PATCH_STORAGE_KEY = 'musicbot_read_patch_versions';
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.6.1',
+    date: '2026-12-24',
+    headline: 'Lightweight Software-Render Performance Overhaul',
+    summary: 'Dramatically lowers CPU and browser compositor load so MusicBỏTúi stays smooth even with hardware acceleration disabled.',
+    details: [
+      'Replaced live blur(115px) ambient artwork and backdrop-filter: blur(30px) panels with sampled dominant-color radial gradients and crisp layered dark surfaces',
+      'Eliminated stacked full-page blur passes on auth/voice gate overlays, dialogs, and drag-and-drop overlays',
+      'Switched playback progress bar to a ref-driven transform: scaleX() bar, throttled clock ticks to 1 Hz, stabilized SSE queue references, and memoized queue rows & panels',
+      'Removed permanent will-change layer promotion on idle list rows, replaced mask-image fades with lightweight edge gradients, flattened SVG blur filter graphs, and right-sized small thumbnails to mqdefault.jpg',
+      'Removed infinite box-shadow/drop-shadow animations, switched transition: all to explicit properties, and added prefers-reduced-motion support',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-23',
     headline: 'Asynchronous Song Queueing & Real-Time Track Status',

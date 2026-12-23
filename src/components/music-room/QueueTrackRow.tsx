@@ -1,8 +1,9 @@
+import { memo } from 'react'
 import { AlertTriangle, Clock3, Loader2, Pause, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
-import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
 import type { DiscordUser, PlaybackStatus, QueueSongStatus } from '@/lib/api'
 import { formatTime, type Track } from '@/types/music'
 
@@ -47,11 +48,11 @@ function QueueRowArtwork({
   return (
     <div className="queue-art">
       <img
-        src={optimizeThumbnailUrl(track.image)}
+        src={optimizeSmallThumbnailUrl(track.image)}
         alt=""
         loading="lazy"
-        width={56}
-        height={56}
+        width={42}
+        height={42}
         onError={(e) => {
           const target = e.currentTarget
           if (target.src.includes('/maxresdefault.jpg')) {
@@ -109,7 +110,7 @@ function QueueRowBadge({
   return null
 }
 
-export function QueueTrackRow({
+export const QueueTrackRow = memo(function QueueTrackRow({
   track,
   isCurrent,
   status,
@@ -184,4 +185,4 @@ export function QueueTrackRow({
       </IconControl>
     </div>
   )
-}
+})

@@ -20,7 +20,7 @@ describe('Voice channel gating & Contribution section', () => {
     vi.clearAllMocks()
   })
 
-  it('displays sign in overlay and blurs main UI when not logged in', async () => {
+  it('displays sign in overlay and dims main UI when not logged in', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue(null)
     vi.mocked(api.getGuilds).mockResolvedValue({ guilds: [] })
 
@@ -32,7 +32,7 @@ describe('Voice channel gating & Contribution section', () => {
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).toHaveStyle('filter: blur(12px)')
+    expect(main).toHaveStyle('opacity: 0.25')
     expect(main).toHaveStyle('pointer-events: none')
     expect(main).toHaveAttribute('inert')
   })
@@ -60,12 +60,12 @@ describe('Voice channel gating & Contribution section', () => {
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).toHaveStyle('filter: blur(12px)')
+    expect(main).toHaveStyle('opacity: 0.25')
     expect(main).toHaveStyle('pointer-events: none')
     expect(main).toHaveAttribute('inert')
   })
 
-  it('unblurs UI and shows live session when user is in a voice channel', async () => {
+  it('restores UI and shows live session when user is in a voice channel', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
@@ -87,7 +87,7 @@ describe('Voice channel gating & Contribution section', () => {
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).not.toHaveStyle('filter: blur(12px)')
+    expect(main).not.toHaveStyle('opacity: 0.25')
     expect(main).not.toHaveAttribute('inert')
   })
 
@@ -187,7 +187,7 @@ describe('Voice channel gating & Contribution section', () => {
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).not.toHaveStyle('filter: blur(12px)')
+    expect(main).not.toHaveStyle('opacity: 0.25')
     expect(main).not.toHaveAttribute('inert')
   })
 })

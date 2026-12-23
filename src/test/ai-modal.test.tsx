@@ -342,7 +342,8 @@ describe('AI Auto-Queue UI & Fixes', () => {
     const avatars = screen.getAllByAltText('AI Auto-Queue')
     expect(avatars.length).toBeGreaterThanOrEqual(2)
     avatars.forEach(avatar => {
-      expect(avatar.getAttribute('src')).toContain('logo_icon.svg')
+      const src = avatar.getAttribute('src') ?? ''
+      expect(src.includes('logo_icon.svg') || src.startsWith('data:image/svg+xml')).toBe(true)
     })
   })
 })

@@ -1,7 +1,7 @@
 import { Check, ListMusic, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { PlaylistTrack } from '@/lib/api'
-import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
 
 function formatDuration(seconds: number): string {
   if (!seconds || isNaN(seconds)) return '0:00';
@@ -47,7 +47,7 @@ export function PlaylistTrackList({
             </span>
             {track.thumbnail ? (
               <img
-                src={optimizeThumbnailUrl(track.thumbnail)}
+                src={optimizeSmallThumbnailUrl(track.thumbnail)}
                 alt=""
                 loading="lazy"
                 className="w-8 h-8 rounded object-cover shrink-0 bg-muted"

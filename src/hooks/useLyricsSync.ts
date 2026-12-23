@@ -100,18 +100,18 @@ export function useLyricsSync({
   const activeLyrics = !currentGuildId || !trackTitle || stopped ? null : lyrics
 
   const effectiveTime = useMemo(
-    () => Math.max(0, position + userOffset - (activeLyrics?.intro_offset || 0)),
-    [position, userOffset, activeLyrics?.intro_offset],
+    () => (activeTab !== 'lyrics' ? 0 : Math.max(0, position + userOffset - (activeLyrics?.intro_offset || 0))),
+    [activeTab, position, userOffset, activeLyrics?.intro_offset],
   )
 
   const activeLineIndex = useMemo(() => {
-    if (!activeLyrics || !Array.isArray(activeLyrics.lines) || !activeLyrics.lines.length) return -1
+    if (activeTab !== 'lyrics' || !activeLyrics || !Array.isArray(activeLyrics.lines) || !activeLyrics.lines.length) return -1
     return activeLyrics.lines.findIndex((line, i) => {
       const nextLine = activeLyrics.lines[i + 1]
       const end = nextLine ? nextLine.begin : line.end
       return effectiveTime >= line.begin && effectiveTime < end
     })
-  }, [activeLyrics, effectiveTime])
+  }, [activeTab, activeLyrics, effectiveTime])
 
   useEffect(() => {
     if (activeTab !== 'lyrics' || !activeLineRef.current || !lyricsContainerRef.current) return

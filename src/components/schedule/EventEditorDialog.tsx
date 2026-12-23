@@ -370,7 +370,7 @@ export function EventEditor({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="schedule-dialog max-w-xl p-0 overflow-hidden flex flex-col max-h-[88vh] rounded-2xl border border-border bg-card shadow-2xl">
-        <div className="px-6 py-4 border-b border-border/70 shrink-0 bg-card/90 backdrop-blur-md">
+        <div className="px-6 py-4 border-b border-border/70 shrink-0 bg-card">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2"><CalendarDays size={18} className="text-primary" />{initial ? 'Edit event' : 'New event'}</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground mt-0.5">
@@ -451,7 +451,7 @@ export function EventEditor({
           />
         </div>
 
-        <div className="px-6 py-4 border-t border-border/70 shrink-0 bg-card/95 backdrop-blur-md flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-border/70 shrink-0 bg-card flex items-center justify-between gap-3">
           {error ? <p className="text-xs text-destructive font-medium truncate max-w-xs">{error}</p> : <span className="text-xs text-muted-foreground">Fill in details and save</span>}
           <div className="flex items-center gap-2.5">
             <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>

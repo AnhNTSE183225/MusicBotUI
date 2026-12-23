@@ -197,7 +197,7 @@ export function CustomSelect<T extends string>({
           <button
             type="button"
             aria-label={ariaLabel || placeholder}
-            className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary ${triggerClassName}`}
+            className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary ${triggerClassName}`}
           >
             <span className="flex items-center gap-2 truncate">
               {selected?.icon && <span className="shrink-0 text-muted-foreground">{selected.icon}</span>}
@@ -208,7 +208,7 @@ export function CustomSelect<T extends string>({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="z-50 min-w-[180px] max-h-64 overflow-y-auto p-1.5 rounded-xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-xl custom-schedule-scrollbar"
+          className="z-50 min-w-[180px] max-h-64 overflow-y-auto p-1.5 rounded-xl border border-border/80 bg-popover shadow-xl custom-schedule-scrollbar"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value
@@ -289,7 +289,7 @@ export function CustomDatePicker({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
+            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
           >
             <span className="flex items-center gap-2 truncate">
               <CalendarIcon size={14} className="text-primary shrink-0" />
@@ -300,7 +300,7 @@ export function CustomDatePicker({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="z-50 w-72 p-3 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
+          className="z-50 w-72 p-3 rounded-2xl border border-border/80 bg-popover shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
         >
           {/* Header Month / Year & Prev / Next */}
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -354,7 +354,7 @@ export function CustomDatePicker({
                   key={d.toISOString()}
                   type="button"
                   onClick={() => handleSelect(d)}
-                  className={`h-7 w-7 mx-auto rounded-md text-xs font-medium flex items-center justify-center transition-all duration-150 relative cursor-pointer ${
+                  className={`h-7 w-7 mx-auto rounded-md text-xs font-medium flex items-center justify-center transition-colors duration-150 relative cursor-pointer ${
                     selected
                       ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                       : inMonth
@@ -438,7 +438,7 @@ export function CustomTimePicker({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
+            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
           >
             <span className="flex items-center gap-2 truncate">
               <Clock size={14} className="text-primary shrink-0" />
@@ -449,7 +449,7 @@ export function CustomTimePicker({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="z-50 w-52 p-4 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
+          className="z-50 w-52 p-4 rounded-2xl border border-border/80 bg-popover shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -468,7 +468,7 @@ export function CustomTimePicker({
               <button
                 type="button"
                 onClick={() => setHour((currentH + 1) % 24)}
-                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer hover:border-primary/50"
+                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer hover:border-primary/50"
                 title="Next hour"
               >
                 <ChevronUp size={16} />
@@ -486,7 +486,7 @@ export function CustomTimePicker({
               <button
                 type="button"
                 onClick={() => setHour((currentH - 1 + 24) % 24)}
-                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer hover:border-primary/50"
+                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer hover:border-primary/50"
                 title="Previous hour"
               >
                 <ChevronDown size={16} />
@@ -502,7 +502,7 @@ export function CustomTimePicker({
               <button
                 type="button"
                 onClick={() => setMin((currentM + 5) % 60)}
-                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer hover:border-primary/50"
+                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer hover:border-primary/50"
                 title="Add 5 minutes"
               >
                 <ChevronUp size={16} />
@@ -520,7 +520,7 @@ export function CustomTimePicker({
               <button
                 type="button"
                 onClick={() => setMin((currentM - 5 + 60) % 60)}
-                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer hover:border-primary/50"
+                className="h-8 w-12 rounded-lg bg-card/70 hover:bg-accent border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer hover:border-primary/50"
                 title="Subtract 5 minutes"
               >
                 <ChevronDown size={16} />
@@ -581,7 +581,7 @@ export function CustomDurationPicker({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
+            className="w-full h-9 flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg border border-border bg-card/60 hover:bg-accent/50 text-foreground text-xs font-medium transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary shadow-xs"
           >
             <span className="flex items-center gap-2 truncate">
               <Clock size={14} className="text-primary shrink-0" />
@@ -592,7 +592,7 @@ export function CustomDurationPicker({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="z-50 w-56 p-3 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
+          className="z-50 w-56 p-3 rounded-2xl border border-border/80 bg-popover shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150"
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wide">

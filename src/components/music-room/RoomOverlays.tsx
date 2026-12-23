@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ArrowDownToLine, ArrowUpRight, Bug, CalendarDays, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -7,7 +8,7 @@ import { GitHubRepoLinks } from '@/components/music-room/IconControl'
 import { YoutubeCookiesPanel } from '@/components/music-room/YoutubeCookiesPanel'
 import type { YoutubeCookiesController } from '@/hooks/useYoutubeCookiesStatus'
 
-export function SessionBand({
+export const SessionBand = memo(function SessionBand({
   summoned,
   currentGuildName,
   currentVoiceChannelName,
@@ -56,14 +57,14 @@ export function SessionBand({
       )}
     </div>
   )
-}
+})
 
 export function AuthGateOverlay() {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/78 p-4">
+      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-xl animate-in fade-in zoom-in-95 duration-200">
         <div className="flex flex-col items-center gap-2.5">
-          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain filter drop-shadow-[0_4px_16px_rgba(0,230,118,0.35)]" />
+          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain" />
           <div className="logo-text text-2xl pt-1"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
         </div>
         <div className="space-y-2">
@@ -95,10 +96,10 @@ export function VoiceGateOverlay({
   onOpenSchedule: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/78 p-4">
+      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-xl animate-in fade-in zoom-in-95 duration-200">
         <div className="flex flex-col items-center gap-2.5">
-          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain filter drop-shadow-[0_4px_16px_rgba(0,230,118,0.35)]" />
+          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain" />
           <div className="logo-text text-2xl pt-1"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
         </div>
         <div className="space-y-2">

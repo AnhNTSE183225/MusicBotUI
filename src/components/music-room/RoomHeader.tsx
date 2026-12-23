@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Check, ChevronDown, Cookie, FileText, Github, Headphones, Radio, Settings2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,7 +49,7 @@ function CookieAlertButton({
           size="sm"
           aria-label={isExpired ? 'YouTube cookies expired' : 'YouTube cookies expiring soon'}
           onClick={onClick}
-          className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
+          className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${
             isExpired
               ? 'bg-rose-500/15 text-rose-300 border-rose-500/35 hover:bg-rose-500/25'
               : 'bg-amber-500/15 text-amber-300 border-amber-500/35 hover:bg-amber-500/25'
@@ -115,7 +116,7 @@ function AccountMenu({
   )
 }
 
-export function RoomHeader({
+export const RoomHeader = memo(function RoomHeader({
   user,
   isAuthLoaded,
   guilds,
@@ -209,7 +210,7 @@ export function RoomHeader({
               size="sm"
               aria-label="Community AI Pool Status and Contribution"
               onClick={onOpenAiKeys}
-              className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
+              className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${
                 activeKeysCount > 0
                   ? 'bg-primary/10 text-primary border-primary/25 hover:bg-primary/20'
                   : 'bg-amber-500/10 text-amber-400 border-amber-500/25 hover:bg-amber-500/20'
@@ -264,4 +265,4 @@ export function RoomHeader({
       </div>
     </header>
   )
-}
+})

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import { memo, type RefObject } from 'react'
 import { FileText, Music2, Play, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatTime, type LyricLine, type LyricWord, type LyricsData, type Track } from '@/types/music'
@@ -38,7 +38,7 @@ interface LyricsViewProps {
   onResetOffset: () => void
 }
 
-export function LyricsView({
+export const LyricsView = memo(function LyricsView({
   lyrics,
   lyricsLoading,
   stopped,
@@ -58,7 +58,8 @@ export function LyricsView({
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="lyrics-view" ref={lyricsContainerRef} onScroll={onScroll}>
+      <div className="lyrics-view-shell">
+        <div className="lyrics-view" ref={lyricsContainerRef} onScroll={onScroll}>
         {lyricsLoading ? (
           <div className="empty-queue">
             <Music2 size={26} className="animate-spin text-primary" />
@@ -124,6 +125,7 @@ export function LyricsView({
             )
           })
         )}
+        </div>
       </div>
 
       {lyrics && (
@@ -156,4 +158,4 @@ export function LyricsView({
       )}
     </div>
   )
-}
+})

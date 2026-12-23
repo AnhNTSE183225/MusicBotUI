@@ -1,6 +1,6 @@
 import { ListMusic } from 'lucide-react'
 import type { PlaylistPreviewResponse } from '@/lib/api'
-import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
 
 interface PlaylistPreviewHeaderProps {
   preview: PlaylistPreviewResponse;
@@ -16,7 +16,7 @@ export function PlaylistPreviewHeader({ preview, totalTracks }: PlaylistPreviewH
     <div className="flex items-center gap-3 p-3 rounded-lg bg-card/60 border border-border">
       {preview.thumbnail ? (
         <img
-          src={optimizeThumbnailUrl(preview.thumbnail)}
+          src={optimizeSmallThumbnailUrl(preview.thumbnail)}
           alt=""
           className="w-14 h-14 rounded-md object-cover shrink-0 bg-muted"
           onError={(e) => {

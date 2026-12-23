@@ -1,4 +1,4 @@
-import type { FormEvent, RefObject } from 'react'
+import { memo, type FormEvent, type RefObject } from 'react'
 import {
   AlertTriangle,
   AudioLines,
@@ -209,7 +209,7 @@ function QueuePanelHeading({
           </button>
           <div className="ai-outside-control">
             <button id="ai-auto-toggle-outside" role="switch" aria-checked={aiBanner.aiAutoEnabled} onClick={aiBanner.onToggleAutoQueue} disabled={!isVoiceConnected || !summoned} className={`ai-outside-switch ${aiBanner.aiAutoEnabled ? 'is-active' : ''}`} title={autoFillTitle}>
-              <Radio size={12} className={aiBanner.aiAutoEnabled ? 'text-primary animate-pulse' : ''} />
+              <Radio size={12} className={aiBanner.aiAutoEnabled ? 'text-primary' : ''} />
               <span className="ai-outside-label">Auto-fill</span>
               <span className={`ai-outside-indicator ${aiBanner.aiAutoEnabled ? 'on' : 'off'}`}>{aiBanner.aiAutoEnabled ? 'ON' : 'OFF'}</span>
             </button>
@@ -296,7 +296,7 @@ function AutoQueueVibeBanner({ aiBanner }: { aiBanner: AiBannerState }) {
   return (
     <div className="autoqueue-vibe-banner" onClick={() => aiBanner.onOpenAiTab('autoqueue')} role="button" tabIndex={0} title="Click to view or edit Auto-fill rules & vibe">
       <div className="autoqueue-vibe-label">
-        <Radio size={11} className={aiBanner.aiAutoEnabled ? 'text-primary animate-pulse' : 'text-muted-foreground'} />
+        <Radio size={11} className={aiBanner.aiAutoEnabled ? 'text-primary' : 'text-muted-foreground'} />
         <span>Auto-queue:</span>
       </div>
       <div className="autoqueue-vibe-prompt-wrap">
@@ -311,14 +311,20 @@ function AutoQueueVibeBanner({ aiBanner }: { aiBanner: AiBannerState }) {
   )
 }
 
-function QueueTrackListView({
+function QueueTrackListViewInner({
   queueData,
   user,
-  actions,
+  onTogglePlay,
+  onSkipTo,
+  onRemove,
+  onPageChange,
 }: {
   queueData: QueueListSnapshot
   user: DiscordUser | null
-  actions: QueuePanelActions
+  onTogglePlay: () => void
+  onSkipTo: (index: number, queueId?: string) => void
+  onRemove: (index: number, queueId?: string) => void
+  onPageChange: (page: number) => void
 }) {
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -338,9 +344,9 @@ function QueueTrackListView({
               playing={queueData.playing}
               stopped={queueData.stopped}
               user={user}
-              onTogglePlay={actions.onTogglePlay}
-              onSkipTo={actions.onSkipTo}
-              onRemove={actions.onRemove}
+              onTogglePlay={onTogglePlay}
+              onSkipTo={onSkipTo}
+              onRemove={onRemove}
             />
           )
         })}
@@ -348,15 +354,16 @@ function QueueTrackListView({
       </div>
       {queueData.totalPages > 1 && (
         <div className="queue-pagination">
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" disabled={queueData.validCurrentPage === 1} onClick={() => actions.onPageChange(Math.max(1, queueData.validCurrentPage - 1))}>Previous</Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" disabled={queueData.validCurrentPage === 1} onClick={() => onPageChange(Math.max(1, queueData.validCurrentPage - 1))}>Previous</Button>
           <span className="text-xs text-muted-foreground font-medium">Page {queueData.validCurrentPage} of {queueData.totalPages}</span>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" disabled={queueData.validCurrentPage === queueData.totalPages} onClick={() => actions.onPageChange(Math.min(queueData.totalPages, queueData.validCurrentPage + 1))}>Next</Button>
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" disabled={queueData.validCurrentPage === queueData.totalPages} onClick={() => onPageChange(Math.min(queueData.totalPages, queueData.validCurrentPage + 1))}>Next</Button>
         </div>
       )}
       <div className="queue-bottom"><ListMusic size={15} /><span>{queueData.queue.length} tracks in the queue</span><span className="queue-bottom-dot" /><span>Made for sharing</span></div>
     </div>
   )
 }
+const QueueTrackListView = memo(QueueTrackListViewInner)
 
 export function QueueAndLyricsPanel({
   queuePanelRef,
@@ -387,7 +394,14 @@ export function QueueAndLyricsPanel({
       <AutoQueueVibeBanner aiBanner={aiBanner} />
       {activeTab === 'queue' && <AddTrackBar addTrack={addTrack} />}
       {activeTab === 'queue' ? (
-        <QueueTrackListView queueData={queueData} user={user} actions={actions} />
+        <QueueTrackListView
+          queueData={queueData}
+          user={user}
+          onTogglePlay={actions.onTogglePlay}
+          onSkipTo={actions.onSkipTo}
+          onRemove={actions.onRemove}
+          onPageChange={actions.onPageChange}
+        />
       ) : (
         <LyricsView
           lyrics={lyricsState.lyrics}

@@ -81,7 +81,7 @@ export function PatchNotesModal({ open, onOpenChange }: PatchNotesModalProps) {
             return (
               <div
                 key={patch.version}
-                className={`p-4 rounded-xl border transition-all ${
+                className={`p-4 rounded-xl border transition-colors ${
                   !read
                     ? 'bg-card/80 border-primary/35 shadow-[0_0_15px_rgba(0,230,118,0.06)]'
                     : 'bg-card/35 border-border/50 opacity-80 hover:opacity-100'

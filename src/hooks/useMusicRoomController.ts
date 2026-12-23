@@ -298,6 +298,11 @@ export function useMusicRoomController() {
     else void ai.handleAISaveConfig(!ai.aiAutoEnabled)
   }
 
+  const onTogglePlaySync = useCallback(() => { void controls.handleTogglePlay() }, [controls.handleTogglePlay])
+  const onSkipToSync = useCallback((idx: number, queueId?: string) => { void controls.handleSkipTo(idx, queueId) }, [controls.handleSkipTo])
+  const onRemoveSync = useCallback((idx: number, queueId?: string) => { void controls.handleRemove(idx, queueId) }, [controls.handleRemove])
+  const onClearQueueSync = useCallback(() => { void controls.handleClearQueue() }, [controls.handleClearQueue])
+
   return {
     session, ai, stream, lyricsState, controls, youtubeCookies,
     notice, setNotice, dialog, setDialog: handleSetDialog, activeTab, handleTabChange, toggleLyrics,
@@ -310,6 +315,7 @@ export function useMusicRoomController() {
     autoQueueAuthorName: (ai.aiConfig?.set_by_name && ai.aiConfig.set_by_name !== 'User') ? ai.aiConfig.set_by_name : (session.user?.global_name || session.user?.username || 'Admin'),
     autoQueueAuthorAvatar: ai.aiConfig?.set_by_avatar || resolveDiscordAvatarUrl(session.user),
     setPageOverride, dismissTrackError, toggleAutoQueue,
+    onTogglePlaySync, onSkipToSync, onRemoveSync, onClearQueueSync,
   }
 }
 

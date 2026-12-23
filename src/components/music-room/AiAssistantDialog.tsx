@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, Key, Loader2, Music2, Plus, Radio, RefreshCw, Spar
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
 import { formatTime } from '@/types/music'
 import type { useAiAssistant } from '@/hooks/useAiAssistant'
 
@@ -96,7 +96,7 @@ function AiSearchTab({ ai, isVoiceConnected, summoned }: { ai: AiController; isV
                   <div className="ai-song-thumb-wrapper">
                     {song.thumbnail ? (
                       <img
-                        src={optimizeThumbnailUrl(song.thumbnail)}
+                        src={optimizeSmallThumbnailUrl(song.thumbnail)}
                         alt=""
                         className="ai-song-thumb"
                         loading="lazy"

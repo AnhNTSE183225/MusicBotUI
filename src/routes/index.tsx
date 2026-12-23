@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, CircleHelp, Github, Music2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { optimizeSmallThumbnailUrl, optimizeThumbnailUrl } from '@/lib/youtube'
+import { buildAmbientGradient, getCachedAmbientPalette, sampleAmbientPalette, type AmbientPalette } from '@/lib/ambientColor'
 import { PlaylistModal } from '@/components/PlaylistModal'
 import { PatchNotesModal } from '@/components/PatchNotesModal'
 import { PulsePlanPromo } from '@/components/PulsePlanPromo'
@@ -43,24 +44,6 @@ export const Route = createFileRoute('/')({
   component: MusicRoom,
 })
 
-function useRoomViewIndicator(roomView: 'room' | 'schedule', pendingInvites: number) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false })
-
-  const update = useCallback(() => {
-    const active = ref.current?.querySelector<HTMLButtonElement>(`button[data-view="${roomView}"]`)
-    if (active) setIndicator({ left: active.offsetLeft, width: active.offsetWidth, ready: true })
-  }, [roomView])
-
-  useLayoutEffect(() => { update() }, [update, pendingInvites])
-  useEffect(() => {
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [update])
-
-  return { ref, indicator }
-}
-
 function PageIntroBar({
   roomView,
   currentGuildName,
@@ -74,7 +57,6 @@ function PageIntroBar({
   onSwitchToRoom: () => void
   onSwitchToSchedule: () => void
 }) {
-  const roomSwitch = useRoomViewIndicator(roomView, pendingInvites)
   const eyebrow = roomView === 'schedule'
     ? (SCHEDULE_TEMPORARILY_DISABLED ? 'PULSEPLAN · SHARED EVENT SCHEDULER' : `${currentGuildName.toUpperCase()} · SERVER CALENDAR`)
     : 'GOOD MUSIC. BETTER COMPANY.'
@@ -88,10 +70,9 @@ function PageIntroBar({
         <div className="eyebrow">{eyebrow}</div>
         <h1>{heading}<span className="heading-dot">.</span></h1>
       </div>
-      <div ref={roomSwitch.ref} className="room-view-switch" role="tablist" aria-label="Section">
+      <div className="room-view-switch" role="tablist" aria-label="Section">
         <div
-          className="room-view-switch-indicator"
-          style={{ transform: `translateX(${roomSwitch.indicator.left}px)`, width: `${roomSwitch.indicator.width}px`, opacity: roomSwitch.indicator.ready ? 1 : 0 }}
+          className={`room-view-switch-indicator${roomView === 'schedule' ? ' is-schedule' : ''}`}
         />
         <button role="tab" data-view="room" aria-selected={roomView === 'room'} className={roomView === 'room' ? 'is-active' : ''} onClick={onSwitchToRoom}>
           <Music2 size={14} />Listening room
@@ -112,7 +93,7 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
       <PlayerPanel
         displayCurrent={r.displayCurrent}
         room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, activeTab: r.activeTab }}
-        playback={{ status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, votes: stream.votes }}
+        playback={{ status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, getExactPosition: stream.getExactPosition, subscribePosition: stream.subscribePosition, votes: stream.votes }}
         actions={{
           onLoop: () => { void controls.handleLoop() },
           onTogglePlay: () => { void controls.handleTogglePlay() },
@@ -156,10 +137,10 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
         }}
         actions={{
           onTabChange: r.handleTabChange,
-          onTogglePlay: () => { void controls.handleTogglePlay() },
-          onSkipTo: (idx, queueId) => { void controls.handleSkipTo(idx, queueId) },
-          onRemove: (idx, queueId) => { void controls.handleRemove(idx, queueId) },
-          onClearQueue: () => { void controls.handleClearQueue() },
+          onTogglePlay: r.onTogglePlaySync,
+          onSkipTo: r.onSkipToSync,
+          onRemove: r.onRemoveSync,
+          onClearQueue: r.onClearQueueSync,
           onPageChange: (page) => r.setPageOverride({ queueIndex: stream.queueIndex, page }),
         }}
       />
@@ -212,6 +193,12 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
 function MusicRoom() {
   const r = useMusicRoomController()
   const { session, ai, stream, controls } = r
+  const ambientSrc = optimizeSmallThumbnailUrl(r.displayCurrent.image)
+  const [ambientPalette, setAmbientPalette] = useState<AmbientPalette>(() => getCachedAmbientPalette(ambientSrc))
+
+  useEffect(() => {
+    return sampleAmbientPalette(ambientSrc, setAmbientPalette)
+  }, [ambientSrc])
 
   const cookieState = r.youtubeCookies.isAdmin ? r.youtubeCookies.status?.state : null
   const cookieAlertState = cookieState === 'expired' || cookieState === 'expiring_soon' ? cookieState : null
@@ -219,7 +206,11 @@ function MusicRoom() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="music-app">
-        <div className="ambient-art" aria-hidden="true"><img src={r.displayCurrent.image} alt="" /></div>
+        <div
+          className="ambient-art"
+          aria-hidden="true"
+          style={{ backgroundImage: buildAmbientGradient(ambientPalette) }}
+        />
         <div className="ambient-shade" aria-hidden="true" />
         <RoomHeader
           user={session.user}
@@ -242,7 +233,7 @@ function MusicRoom() {
         <main
           className="room-main"
           data-view={session.roomView}
-          style={session.isLocked ? { filter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' } : undefined}
+          style={session.isLocked ? { opacity: 0.25, pointerEvents: 'none', userSelect: 'none' } : undefined}
           inert={session.isLocked ? true : undefined}
           aria-hidden={session.isLocked}
         >

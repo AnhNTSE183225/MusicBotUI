@@ -72,9 +72,9 @@ describe('Patch Notes & Versioning System', () => {
   })
 
   it('exposes accurate versioning metadata in patchNotes.ts', () => {
-    expect(CURRENT_VERSION).toBe('1.6.0')
-    expect(LATEST_PATCH.version).toBe('1.6.0')
-    expect(LATEST_PATCH.headline).toBe('Asynchronous Song Queueing & Real-Time Track Status')
+    expect(CURRENT_VERSION).toBe('1.6.1')
+    expect(LATEST_PATCH.version).toBe('1.6.1')
+    expect(LATEST_PATCH.headline).toBe('Lightweight Software-Render Performance Overhaul')
     expect(PATCH_NOTES.length).toBeGreaterThanOrEqual(5)
   })
 

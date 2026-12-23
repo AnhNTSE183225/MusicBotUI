@@ -97,14 +97,14 @@ function EventDetailsFooter({
 }) {
   if (!isOwner) {
     return (
-      <div className="px-6 py-3.5 border-t border-border/70 shrink-0 bg-card/95 backdrop-blur-md flex justify-end">
+      <div className="px-6 py-3.5 border-t border-border/70 shrink-0 bg-card flex justify-end">
         <Button variant="outline" size="sm" className="text-xs" onClick={onClose}>Close</Button>
       </div>
     )
   }
 
   return (
-    <div className="px-6 py-3.5 border-t border-border/70 shrink-0 bg-card/95 backdrop-blur-md flex items-center justify-between gap-3 flex-wrap">
+    <div className="px-6 py-3.5 border-t border-border/70 shrink-0 bg-card flex items-center justify-between gap-3 flex-wrap">
       {!confirmDelete ? (
         <div className="flex items-center gap-2 w-full justify-between">
           <Button variant="ghost" size="sm" className="text-xs text-destructive hover:bg-destructive/10" onClick={onRequestDelete} disabled={busy}>
@@ -201,7 +201,7 @@ export function EventDetails({
           </div>
         )}
 
-        <div className="px-6 py-4 border-b border-border/70 shrink-0 bg-card/90 backdrop-blur-md">
+        <div className="px-6 py-4 border-b border-border/70 shrink-0 bg-card">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2 flex-wrap">
               <CatIcon size={19} className="text-primary shrink-0" />

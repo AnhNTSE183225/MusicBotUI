@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getStreamUrl,
   type AIAutoQueueConfig,
@@ -156,6 +156,40 @@ interface UseQueueStreamOptions {
   onPlayingStarted: () => void
 }
 
+function sameTrack(a: Track, b: Track): boolean {
+  return (
+    a.id === b.id &&
+    a.queueId === b.queueId &&
+    a.status === b.status &&
+    a.title === b.title &&
+    a.artist === b.artist &&
+    a.image === b.image &&
+    a.duration === b.duration &&
+    a.requestedBy === b.requestedBy &&
+    a.requestedAvatar === b.requestedAvatar &&
+    a.originalIndex === b.originalIndex &&
+    a.error === b.error
+  )
+}
+
+function sameQueue(a: Track[], b: Track[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (!sameTrack(a[i], b[i])) return false
+  }
+  return true
+}
+
+function sameVotes(a: VoteCounts, next: Partial<VoteCounts>): boolean {
+  for (const key of Object.keys(next) as Array<keyof VoteCounts>) {
+    if (next[key] !== undefined && a[key] !== next[key]) return false
+  }
+  return true
+}
+
+export type PositionListener = (pos: number) => void
+
 export function useQueueStream({
   currentGuildId,
   user,
@@ -175,24 +209,54 @@ export function useQueueStream({
   const [queueIndex, setQueueIndex] = useState(-1)
   const [serverPlaybackError, setServerPlaybackError] = useState<string | null>(null)
   const [dismissedServerError, setDismissedServerError] = useState<string | null>(null)
-  const syncRef = useRef<{ basePos: number; syncTime: number }>({ basePos: 0, syncTime: 0 })
+  const syncRef = useRef<{ basePos: number; syncTime: number; duration: number; active: boolean }>({
+    basePos: 0,
+    syncTime: 0,
+    duration: 0,
+    active: false,
+  })
+  const positionListenersRef = useRef<Set<PositionListener>>(new Set())
+
+  const getExactPosition = useCallback(() => {
+    const s = syncRef.current
+    if (!s.active) return s.basePos
+    const elapsed = (performance.now() - s.syncTime) / 1000
+    const nextPos = s.basePos + Math.max(0, elapsed)
+    return s.duration > 0 ? Math.min(nextPos, s.duration) : nextPos
+  }, [])
+
+  const subscribePosition = useCallback((listener: PositionListener) => {
+    positionListenersRef.current.add(listener)
+    return () => {
+      positionListenersRef.current.delete(listener)
+    }
+  }, [])
+
+  const emitPosition = useCallback((pos: number) => {
+    for (const listener of positionListenersRef.current) {
+      listener(pos)
+    }
+  }, [])
 
   const callbacksRef = useRef({ onBotConnectedChange, onAiAutoStateChange, onPlayingStarted })
   useEffect(() => {
     callbacksRef.current = { onBotConnectedChange, onAiAutoStateChange, onPlayingStarted }
   }, [onBotConnectedChange, onAiAutoStateChange, onPlayingStarted])
 
-  // Position ticker paused while tab is hidden (mobile battery efficiency)
+  // Display clock state ticks at 1 Hz (integer seconds only); smooth bars/lyrics use getExactPosition()
   useEffect(() => {
+    syncRef.current.active = playing && !stopped
+    syncRef.current.duration = current?.duration || 0
     if (!playing || stopped) return
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return
-      const elapsed = (performance.now() - syncRef.current.syncTime) / 1000
-      const nextPos = syncRef.current.basePos + elapsed
-      setPosition(current?.duration && current.duration > 0 ? Math.min(nextPos, current.duration) : nextPos)
-    }, 100)
+      const nextPos = getExactPosition()
+      const nextSec = Math.floor(nextPos)
+      setPosition((prev) => (Math.floor(prev) === nextSec ? prev : nextSec))
+      emitPosition(nextPos)
+    }, 250)
     return () => clearInterval(timer)
-  }, [playing, stopped, current?.duration])
+  }, [playing, stopped, current?.duration, getExactPosition, emitPosition])
 
   // Visibility-gated SSE connection with exponential backoff + jitter
   useEffect(() => {
@@ -215,23 +279,35 @@ export function useQueueStream({
 
     const applySnapshot = (snap: ParsedSseState) => {
       setPlaybackStatus(snap.status)
-      setCurrent(snap.current)
+      setCurrent((prev) => {
+        if (!prev && !snap.current) return prev
+        if (prev && snap.current && sameTrack(prev, snap.current)) return prev
+        return snap.current
+      })
       setStopped(snap.stopped)
       setPlaying(snap.playing)
-      syncRef.current = { basePos: snap.position, syncTime: performance.now() }
-      setPosition(snap.position)
+      syncRef.current = {
+        basePos: snap.position,
+        syncTime: performance.now(),
+        duration: snap.current?.duration || 0,
+        active: snap.playing && !snap.stopped,
+      }
+      setPosition((prev) => (Math.floor(prev) === Math.floor(snap.position) && !snap.stopped && snap.playing ? prev : snap.position))
+      emitPosition(snap.position)
       if (snap.volume !== undefined) setVolume(snap.volume)
       if (snap.loop !== undefined) setLoop(snap.loop)
       if (snap.botConnected !== undefined) callbacksRef.current.onBotConnectedChange(snap.botConnected)
       if (snap.aiAutoEnabled !== undefined) {
         callbacksRef.current.onAiAutoStateChange(snap.aiAutoEnabled, snap.aiPrompt, snap.aiSetByName, snap.aiSetByAvatar)
       }
-      if (Object.keys(snap.votes).length > 0) setVotes((prev) => ({ ...prev, ...snap.votes }))
+      if (Object.keys(snap.votes).length > 0) {
+        setVotes((prev) => (sameVotes(prev, snap.votes) ? prev : { ...prev, ...snap.votes }))
+      }
       if (snap.queueIndex !== undefined) setQueueIndex(snap.queueIndex)
       if (snap.playing) callbacksRef.current.onPlayingStarted()
       setServerPlaybackError(snap.playbackError)
       if (!snap.playbackError) setDismissedServerError(null)
-      setQueue(snap.queue)
+      setQueue((prev) => (sameQueue(prev, snap.queue) ? prev : snap.queue))
     }
 
     const scheduleReconnect = () => {
@@ -286,9 +362,10 @@ export function useQueueStream({
     }
   }, [currentGuildId, user])
 
-  const anchorSyncPosition = (pos: number) => {
-    syncRef.current = { basePos: pos, syncTime: performance.now() }
-  }
+  const anchorSyncPosition = useCallback((pos: number) => {
+    syncRef.current = { ...syncRef.current, basePos: pos, syncTime: performance.now() }
+    emitPosition(pos)
+  }, [emitPosition])
 
   return {
     current,
@@ -300,6 +377,8 @@ export function useQueueStream({
     volume,
     setVolume,
     position,
+    getExactPosition,
+    subscribePosition,
     votes,
     queueIndex,
     serverPlaybackError,
