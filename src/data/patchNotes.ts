@@ -12,6 +12,17 @@ export const READ_PATCH_STORAGE_KEY = 'musicbot_read_patch_versions';
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.6.2',
+    date: '2026-12-25',
+    headline: 'Schedule Tab Removed After Migration to PulsePlan',
+    summary: 'Removes the deprecated built-in Schedule tab and associated dead code now that server scheduling has moved to the standalone PulsePlan (Scheduler) app.',
+    details: [
+      'Removed the Schedule tab switcher, PulsePlan placeholder banner, and unused calendar views, dialogs, and custom pickers',
+      'Cleaned up legacy schedule API endpoints, background reminder loop, unused database schema code, and unused date-fns dependency',
+      'Streamlined sign-in and voice gating so users not in a voice channel are prompted directly to join one',
+    ],
+  },
+  {
     version: '1.6.1',
     date: '2026-12-24',
     headline: 'Lightweight Software-Render Performance Overhaul',

@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { ArrowDownToLine, ArrowUpRight, Bug, CalendarDays, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Bug, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getLoginUrl, type DiscordUser, type GuildSession } from '@/lib/api'
@@ -87,13 +87,11 @@ export function VoiceGateOverlay({
   currentGuild,
   isCheckingVoice,
   onRefreshVoice,
-  onOpenSchedule,
 }: {
   user: DiscordUser
   currentGuild?: GuildSession
   isCheckingVoice: boolean
   onRefreshVoice: () => void
-  onOpenSchedule: () => void
 }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/78 p-4">
@@ -115,9 +113,6 @@ export function VoiceGateOverlay({
           <Button size="lg" className="w-full font-semibold flex items-center justify-center gap-2" onClick={onRefreshVoice} disabled={isCheckingVoice}>
             <RefreshCw className={`w-4 h-4 ${isCheckingVoice ? 'animate-spin' : ''}`} />
             {isCheckingVoice ? 'Checking channel status...' : "I've joined a voice channel"}
-          </Button>
-          <Button variant="outline" size="lg" className="w-full font-medium flex items-center justify-center gap-2 cursor-pointer" onClick={onOpenSchedule}>
-            <CalendarDays className="w-4 h-4 text-primary" />View Server Calendar &amp; Events
           </Button>
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1 pt-1">
             <span>Wrong Discord account?</span>

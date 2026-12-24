@@ -37,27 +37,21 @@ describe('Voice channel gating & Contribution section', () => {
     expect(main).toHaveAttribute('inert')
   })
 
-  it('automatically redirects to Schedule tab when logged in but not in VC, and displays join voice channel overlay when switching to Listening room', async () => {
+  it('displays join voice channel overlay when logged in but not in VC', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getGuilds).mockResolvedValue({ guilds: [] })
 
     const Component = Route.options.component!
     render(<Component />)
 
-    // Automatically redirected to Schedule tab on load when not in VC
-    await waitFor(() => {
-      expect(screen.getByRole('region', { name: /Server schedule/i })).toBeInTheDocument()
-    })
-
-    // User navigates back to Listening room
-    const listeningBtn = screen.getByRole('tab', { name: /Listening room/i })
-    listeningBtn.click()
-
     await waitFor(() => {
       expect(screen.getByText('Join a voice channel')).toBeInTheDocument()
       expect(screen.getByText(/TestUser/)).toBeInTheDocument()
       expect(screen.getByText("I've joined a voice channel")).toBeInTheDocument()
     })
+
+    expect(screen.queryByRole('tab', { name: /Schedule/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /View Server Calendar/i })).not.toBeInTheDocument()
 
     const main = document.querySelector('.room-main')
     expect(main).toHaveStyle('opacity: 0.25')
@@ -160,7 +154,7 @@ describe('Voice channel gating & Contribution section', () => {
     expect(backendLink).toHaveAttribute('href', 'https://github.com/AnhNTSE183225/music-bot')
   })
 
-  it('allows accessing Calendar without voice channel and provides server selector', async () => {
+  it('gates access with join voice channel overlay when guilds exist but user is not in voice', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
@@ -180,14 +174,14 @@ describe('Voice channel gating & Contribution section', () => {
     const Component = Route.options.component!
     render(<Component />)
 
-    // Automatically lands directly on Schedule tab without voice channel gating
     await waitFor(() => {
-      expect(screen.queryByText('Join a voice channel')).not.toBeInTheDocument()
-      expect(screen.getByRole('region', { name: /Server schedule/i })).toBeInTheDocument()
+      expect(screen.getByText('Join a voice channel')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: /Server schedule/i })).not.toBeInTheDocument()
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).not.toHaveStyle('opacity: 0.25')
-    expect(main).not.toHaveAttribute('inert')
+    expect(main).toHaveStyle('opacity: 0.25')
+    expect(main).toHaveStyle('pointer-events: none')
+    expect(main).toHaveAttribute('inert')
   })
 })

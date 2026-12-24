@@ -14,7 +14,6 @@ import {
 } from '@/lib/api'
 import { stripPlaylistFromUrl } from '@/lib/youtube'
 import { usePatchNotesReadState } from '@/data/patchNotes'
-import { countPendingInvites, useScheduleStore } from '@/lib/schedule'
 import { useRoomSession } from '@/hooks/useRoomSession'
 import { useQueueStream } from '@/hooks/useQueueStream'
 import { useLyricsSync } from '@/hooks/useLyricsSync'
@@ -23,7 +22,6 @@ import { useDragDropYouTube } from '@/hooks/useDragDropYouTube'
 import { useYoutubeCookiesStatus } from '@/hooks/useYoutubeCookiesStatus'
 import { getErrorMessage, idleTrack, resolveDiscordAvatarUrl } from '@/types/music'
 
-export const SCHEDULE_TEMPORARILY_DISABLED = true
 const ITEMS_PER_PAGE = 10
 
 function usePlaybackControls({
@@ -251,13 +249,10 @@ export function useMusicRoomController() {
   })
 
   const isDraggingOver = useDragDropYouTube(
-    session.roomView === 'room',
+    true,
     useCallback((url: string) => { void controls.queueSongUrl(url) }, [controls.queueSongUrl]),
     useCallback(() => { setNotice('Please drop a valid YouTube or YouTube Music link') }, []),
   )
-
-  const { events: scheduleEvents, members: scheduleMembers } = useScheduleStore(SCHEDULE_TEMPORARILY_DISABLED ? null : session.currentGuildId)
-  const pendingInvites = useMemo(() => countPendingInvites(scheduleEvents, session.user?.id || '', scheduleMembers), [scheduleEvents, session.user?.id, scheduleMembers])
 
   const processingCount = useMemo(
     () =>
@@ -308,7 +303,7 @@ export function useMusicRoomController() {
     notice, setNotice, dialog, setDialog: handleSetDialog, activeTab, handleTabChange, toggleLyrics,
     patchNotesOpen, setPatchNotesOpen, playlistModalOpen, setPlaylistModalOpen,
     playlistModalInitialUrl, setPlaylistModalInitialUrl, queuePanelRef, unreadCount,
-    isDraggingOver, pendingInvites, processingCount, totalSeconds, totalPages, validCurrentPage, paginatedQueue,
+    isDraggingOver, processingCount, totalSeconds, totalPages, validCurrentPage, paginatedQueue,
     displayCurrent: stream.current || idleTrack,
     activeTrackError: trackError || (stream.serverPlaybackError && stream.serverPlaybackError !== stream.dismissedServerError ? stream.serverPlaybackError : null),
     autoQueueDisplayPrompt: (ai.aiConfig?.prompt || ai.aiAutoPrompt || '').trim(),

@@ -1,14 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { CalendarDays, CircleHelp, Github, Music2, X } from 'lucide-react'
+import { CircleHelp, Github, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { optimizeSmallThumbnailUrl, optimizeThumbnailUrl } from '@/lib/youtube'
 import { buildAmbientGradient, getCachedAmbientPalette, sampleAmbientPalette, type AmbientPalette } from '@/lib/ambientColor'
 import { PlaylistModal } from '@/components/PlaylistModal'
 import { PatchNotesModal } from '@/components/PatchNotesModal'
-import { PulsePlanPromo } from '@/components/PulsePlanPromo'
-import { ScheduleView } from '@/components/ScheduleView'
 import { RoomHeader } from '@/components/music-room/RoomHeader'
 import { PlayerPanel } from '@/components/music-room/PlayerPanel'
 import { QueueAndLyricsPanel } from '@/components/music-room/QueueAndLyricsPanel'
@@ -21,7 +19,6 @@ import {
   VoiceGateOverlay,
 } from '@/components/music-room/RoomOverlays'
 import {
-  SCHEDULE_TEMPORARILY_DISABLED,
   useMusicRoomController,
   type MusicRoomController,
 } from '@/hooks/useMusicRoomController'
@@ -44,43 +41,12 @@ export const Route = createFileRoute('/')({
   component: MusicRoom,
 })
 
-function PageIntroBar({
-  roomView,
-  currentGuildName,
-  pendingInvites,
-  onSwitchToRoom,
-  onSwitchToSchedule,
-}: {
-  roomView: 'room' | 'schedule'
-  currentGuildName: string
-  pendingInvites: number
-  onSwitchToRoom: () => void
-  onSwitchToSchedule: () => void
-}) {
-  const eyebrow = roomView === 'schedule'
-    ? (SCHEDULE_TEMPORARILY_DISABLED ? 'PULSEPLAN · SHARED EVENT SCHEDULER' : `${currentGuildName.toUpperCase()} · SERVER CALENDAR`)
-    : 'GOOD MUSIC. BETTER COMPANY.'
-  const heading = roomView === 'schedule'
-    ? (SCHEDULE_TEMPORARILY_DISABLED ? 'Schedule moved to PulsePlan' : 'Schedule')
-    : 'Your listening room'
-
+function PageIntroBar() {
   return (
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{eyebrow}</div>
-        <h1>{heading}<span className="heading-dot">.</span></h1>
-      </div>
-      <div className="room-view-switch" role="tablist" aria-label="Section">
-        <div
-          className={`room-view-switch-indicator${roomView === 'schedule' ? ' is-schedule' : ''}`}
-        />
-        <button role="tab" data-view="room" aria-selected={roomView === 'room'} className={roomView === 'room' ? 'is-active' : ''} onClick={onSwitchToRoom}>
-          <Music2 size={14} />Listening room
-        </button>
-        <button role="tab" data-view="schedule" aria-selected={roomView === 'schedule'} className={roomView === 'schedule' ? 'is-active' : ''} onClick={onSwitchToSchedule}>
-          <CalendarDays size={14} />Schedule
-          {pendingInvites > 0 && <span className="tab-badge" aria-label={`${pendingInvites} invites need a response`}>{pendingInvites}</span>}
-        </button>
+        <div className="eyebrow">GOOD MUSIC. BETTER COMPANY.</div>
+        <h1>Your listening room<span className="heading-dot">.</span></h1>
       </div>
     </div>
   )
@@ -150,7 +116,7 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
 
 function MusicRoomModals({ r }: { r: MusicRoomController }) {
   const { session } = r
-  const showVoiceGate = session.isAuthLoaded && session.user && !session.isVoiceConnected && session.roomView === 'room'
+  const showVoiceGate = session.isAuthLoaded && session.user && !session.isVoiceConnected
   return (
     <>
       {session.isAuthLoaded && !session.user && <AuthGateOverlay />}
@@ -160,7 +126,6 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
           currentGuild={session.currentGuild}
           isCheckingVoice={session.isCheckingVoice}
           onRefreshVoice={() => { void session.refreshVoiceStatus(true) }}
-          onOpenSchedule={() => session.setRoomView('schedule')}
         />
       )}
       {r.notice && (
@@ -232,26 +197,11 @@ function MusicRoom() {
 
         <main
           className="room-main"
-          data-view={session.roomView}
           style={session.isLocked ? { opacity: 0.25, pointerEvents: 'none', userSelect: 'none' } : undefined}
           inert={session.isLocked ? true : undefined}
           aria-hidden={session.isLocked}
         >
-          <PageIntroBar
-            roomView={session.roomView}
-            currentGuildName={session.currentGuildName}
-            pendingInvites={r.pendingInvites}
-            onSwitchToRoom={session.switchToRoom}
-            onSwitchToSchedule={() => session.setRoomView('schedule')}
-          />
-
-          {session.roomView === 'schedule' && (
-            SCHEDULE_TEMPORARILY_DISABLED ? (
-              <PulsePlanPromo />
-            ) : (
-              <ScheduleView guildId={session.currentGuildId} guildName={session.currentGuildName} userId={session.user?.id || ''} isAdmin={session.isGuildAdmin} guilds={session.guilds} onSelectGuild={session.selectGuild} />
-            )
-          )}
+          <PageIntroBar />
 
           <MusicRoomWorkspace r={r} />
           <AiAssistantDialog ai={ai} isVoiceConnected={session.isVoiceConnected} summoned={session.summoned} />

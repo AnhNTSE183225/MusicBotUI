@@ -32,7 +32,6 @@ vi.mock('@/lib/api', async () => {
     getStreamUrl: vi.fn().mockResolvedValue('http://localhost:8000/api/stream/guild1'),
     getLyrics: vi.fn().mockResolvedValue({ lyrics: null }),
     getAIAutoQueue: vi.fn().mockResolvedValue({ enabled: false, prompt: '', count: 5, threshold: 2 }),
-    getSchedule: vi.fn().mockResolvedValue({ events: [], members: [], channels: [] }),
     getGeminiKeys: vi.fn().mockResolvedValue({ keys: [] }),
     controlVolume: vi.fn().mockResolvedValue({ status: 'success' }),
   }

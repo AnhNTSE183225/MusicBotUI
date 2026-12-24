@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { checkAuth, getGuilds, type DiscordUser, type GuildSession } from '@/lib/api'
 
-function getInitialRoomView(): 'room' | 'schedule' {
-  if (typeof window === 'undefined') return 'room'
-  const params = new URLSearchParams(window.location.search)
-  const v = params.get('view') || params.get('tab')
-  return v === 'schedule' ? 'schedule' : 'room'
-}
-
 function safeReadLocalStorage(key: string): string | null {
   if (typeof window === 'undefined') return null
   try {
@@ -25,10 +18,10 @@ function pickInitialGuild(list: GuildSession[]): GuildSession | null {
   return matchedSaved || voiceGuild || list[0]
 }
 
-function pickNextGuildId(prev: string | null, list: GuildSession[], roomView: 'room' | 'schedule'): string {
+function pickNextGuildId(prev: string | null, list: GuildSession[]): string {
   const activeVoice = list.find((item) => Boolean(item.channel_id))
   if (prev && list.some((item) => item.id === prev)) {
-    if (roomView === 'room' && activeVoice && activeVoice.id !== prev) {
+    if (activeVoice && activeVoice.id !== prev) {
       try { window.localStorage?.setItem?.('selected_guild_id', activeVoice.id) } catch {}
       return activeVoice.id
     }
@@ -48,7 +41,6 @@ export function useRoomSession() {
   const [isAuthLoaded, setIsAuthLoaded] = useState(false)
   const [guilds, setGuilds] = useState<GuildSession[]>([])
   const [currentGuildId, setCurrentGuildId] = useState<string | null>(null)
-  const [roomView, setRoomView] = useState<'room' | 'schedule'>(getInitialRoomView)
   const [isCheckingVoice, setIsCheckingVoice] = useState(false)
   const [summoned, setSummoned] = useState(false)
 
@@ -60,7 +52,7 @@ export function useRoomSession() {
       const list = g.guilds || []
       if (list.length > 0) {
         setGuilds(list)
-        setCurrentGuildId((prev) => pickNextGuildId(prev, list, roomView))
+        setCurrentGuildId((prev) => pickNextGuildId(prev, list))
         const active = list.find((item) => item.id === (currentGuildId || list[0].id))
         if (active) setSummoned(active.bot_connected)
       } else {
@@ -76,34 +68,14 @@ export function useRoomSession() {
         setIsCheckingVoice(false)
       }
     }
-  }, [currentGuildId, roomView])
+  }, [currentGuildId])
 
   const selectGuild = useCallback((id: string) => {
     setCurrentGuildId(id)
     const g = guilds.find((item) => item.id === id)
     if (g) setSummoned(g.bot_connected)
     try { localStorage.setItem('selected_guild_id', id) } catch {}
-    if (typeof window !== 'undefined') {
-      try {
-        const url = new URL(window.location.href)
-        if (url.searchParams.has('guild')) {
-          url.searchParams.set('guild', id)
-          const newSearch = url.searchParams.toString()
-          window.history.replaceState(null, '', url.pathname + (newSearch ? `?${newSearch}` : '') + url.hash)
-        }
-      } catch {}
-    }
   }, [guilds])
-
-  const switchToRoom = useCallback(() => {
-    const voiceGuild = guilds.find((g) => Boolean(g.channel_id))
-    if (voiceGuild && voiceGuild.id !== currentGuildId) {
-      setCurrentGuildId(voiceGuild.id)
-      setSummoned(voiceGuild.bot_connected)
-      try { localStorage.setItem('selected_guild_id', voiceGuild.id) } catch {}
-    }
-    setRoomView('room')
-  }, [guilds, currentGuildId])
 
   useEffect(() => {
     let isMounted = true
@@ -115,21 +87,17 @@ export function useRoomSession() {
         const g = await getGuilds()
         if (!isMounted) return
         const list = g.guilds || []
-        const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
-        const urlView = urlParams?.get('view') || urlParams?.get('tab')
         if (list.length > 0) {
           setGuilds(list)
           const voiceGuild = list.find((item) => Boolean(item.channel_id))
-          const initial = voiceGuild && urlView !== 'schedule' ? voiceGuild : pickInitialGuild(list)
+          const initial = voiceGuild || pickInitialGuild(list)
           if (initial) {
             setCurrentGuildId(initial.id)
             setSummoned(initial.bot_connected)
           }
-          if (urlView === 'schedule' || !voiceGuild) setRoomView('schedule')
         } else {
           setCurrentGuildId((prev) => prev ?? null)
           setSummoned(false)
-          if (urlView === 'schedule' || list.length === 0) setRoomView('schedule')
         }
       }
       setIsAuthLoaded(true)
@@ -155,7 +123,7 @@ export function useRoomSession() {
 
   const currentGuild = useMemo(() => guilds.find((g) => g.id === currentGuildId) || guilds[0], [guilds, currentGuildId])
   const userVoiceGuild = useMemo(() => guilds.find((g) => Boolean(g.channel_id)), [guilds])
-  const isVoiceConnected = Boolean(user && (currentGuild?.channel_id || (roomView === 'room' && userVoiceGuild)))
+  const isVoiceConnected = Boolean(user && (currentGuild?.channel_id || userVoiceGuild))
 
   return {
     user,
@@ -167,10 +135,7 @@ export function useRoomSession() {
     currentVoiceChannelName: currentGuild?.channel_name || 'voice',
     isGuildAdmin: Boolean(currentGuild?.is_admin),
     isVoiceConnected,
-    isLocked: !isAuthLoaded || !user || (!isVoiceConnected && roomView === 'room'),
-    roomView,
-    setRoomView,
-    switchToRoom,
+    isLocked: !isAuthLoaded || !user || !isVoiceConnected,
     isCheckingVoice,
     summoned,
     setSummoned,

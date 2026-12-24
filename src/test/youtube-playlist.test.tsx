@@ -35,7 +35,6 @@ vi.mock('@/lib/api', async () => {
     getLyrics: vi.fn().mockResolvedValue({ lyrics: null }),
     getAIAutoQueue: vi.fn().mockResolvedValue({ enabled: false, prompt: '', count: 5, threshold: 2 }),
     setAIAutoQueue: vi.fn().mockResolvedValue({ status: 'ok' }),
-    getSchedule: vi.fn().mockResolvedValue({ events: [], members: [], channels: [] }),
     getGeminiKeys: vi.fn().mockResolvedValue({ keys: [] }),
     previewPlaylist: vi.fn(),
     addPlaylist: vi.fn(),
