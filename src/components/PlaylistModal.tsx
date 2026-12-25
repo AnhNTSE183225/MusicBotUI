@@ -5,12 +5,14 @@ import { PlaylistRangeControls } from '@/components/playlist/PlaylistRangeContro
 import { PlaylistTrackList } from '@/components/playlist/PlaylistTrackList'
 import { PlaylistUrlBar, PlaylistModalFooter } from '@/components/playlist/PlaylistUrlBar'
 import { usePlaylistModal } from '@/components/playlist/usePlaylistModal'
+import { SnowCap } from '@/components/themes/ChristmasDecorations'
 
 export interface PlaylistModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentGuildId: string | null;
   isVoiceConnected: boolean;
+  isChristmas?: boolean;
   initialUrl?: string;
   onSuccess?: (addedCount: number, playlistTitle: string) => void;
   onError?: (errorMessage: string) => void;
@@ -20,6 +22,7 @@ function PlaylistModalContent({
   onOpenChange,
   currentGuildId,
   isVoiceConnected,
+  isChristmas = false,
   initialUrl = '',
   onSuccess,
   onError,
@@ -39,6 +42,7 @@ function PlaylistModalContent({
       onEscapeKeyDown={(e) => { if (m.isBusy) e.preventDefault(); }}
       className="playlist-modal glass-surface max-w-xl max-h-[90vh] flex flex-col p-6 gap-4"
     >
+      {isChristmas && <SnowCap variant="modal" />}
       <DialogHeader className="pb-1">
         <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
           <ListMusic className="text-primary" size={20} />

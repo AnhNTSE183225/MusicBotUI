@@ -249,7 +249,7 @@ export function useMusicRoomController() {
   })
 
   const isDraggingOver = useDragDropYouTube(
-    true,
+    session.isVoiceConnected,
     useCallback((url: string) => { void controls.queueSongUrl(url) }, [controls.queueSongUrl]),
     useCallback(() => { setNotice('Please drop a valid YouTube or YouTube Music link') }, []),
   )

@@ -87,13 +87,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" },
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "alternate icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/themes/christmas/favicon.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/themes/christmas/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/themes/christmas/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -104,9 +105,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="christmas" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('musicbot_theme');if(t==='emerald'||t==='christmas'){document.documentElement.dataset.theme=t;if(t==='emerald'){var s=document.querySelector('link[rel="icon"]'),a=document.querySelector('link[rel="alternate icon"]');if(s)s.setAttribute('href','/favicon.svg');if(a)a.setAttribute('href','/favicon.ico');}}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body>
         {children}

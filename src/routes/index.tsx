@@ -14,10 +14,16 @@ import { AiAssistantDialog } from '@/components/music-room/AiAssistantDialog'
 import {
   AuthGateOverlay,
   DragDropOverlay,
+  ListenInBanner,
   RoomInfoDialog,
   SessionBand,
-  VoiceGateOverlay,
 } from '@/components/music-room/RoomOverlays'
+import {
+  FallingSnow,
+  SnowmanFooter,
+  StringLightsGarland,
+} from '@/components/themes/ChristmasDecorations'
+import { useTheme } from '@/lib/theme'
 import {
   useMusicRoomController,
   type MusicRoomController,
@@ -52,13 +58,13 @@ function PageIntroBar() {
   )
 }
 
-function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
+function MusicRoomWorkspace({ r, isChristmas }: { r: MusicRoomController; isChristmas: boolean }) {
   const { session, ai, stream, lyricsState, controls } = r
   return (
     <div className="music-layout">
       <PlayerPanel
         displayCurrent={r.displayCurrent}
-        room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, activeTab: r.activeTab }}
+        room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, isVoiceConnected: session.isVoiceConnected, isChristmas, activeTab: r.activeTab }}
         playback={{ status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, getExactPosition: stream.getExactPosition, subscribePosition: stream.subscribePosition, votes: stream.votes }}
         actions={{
           onLoop: () => { void controls.handleLoop() },
@@ -75,6 +81,7 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
         user={session.user}
         activeTab={r.activeTab}
         isVoiceConnected={session.isVoiceConnected}
+        isChristmas={isChristmas}
         summoned={session.summoned}
         queueData={{
           queue: stream.queue, paginatedQueue: r.paginatedQueue, current: stream.current,
@@ -114,20 +121,11 @@ function MusicRoomWorkspace({ r }: { r: MusicRoomController }) {
   )
 }
 
-function MusicRoomModals({ r }: { r: MusicRoomController }) {
+function MusicRoomModals({ r, isChristmas }: { r: MusicRoomController; isChristmas: boolean }) {
   const { session } = r
-  const showVoiceGate = session.isAuthLoaded && session.user && !session.isVoiceConnected
   return (
     <>
-      {session.isAuthLoaded && !session.user && <AuthGateOverlay />}
-      {showVoiceGate && (
-        <VoiceGateOverlay
-          user={session.user}
-          currentGuild={session.currentGuild}
-          isCheckingVoice={session.isCheckingVoice}
-          onRefreshVoice={() => { void session.refreshVoiceStatus(true) }}
-        />
-      )}
+      {session.isSignedOut && <AuthGateOverlay isChristmas={isChristmas} />}
       {r.notice && (
         <div className="notice" role="status">
           {r.notice}
@@ -137,6 +135,7 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
       <RoomInfoDialog
         dialog={r.dialog}
         isVoiceConnected={session.isVoiceConnected}
+        isChristmas={isChristmas}
         youtubeCookies={r.youtubeCookies}
         onChangeDialog={r.setDialog}
       />
@@ -146,11 +145,12 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
         onOpenChange={r.setPlaylistModalOpen}
         currentGuildId={session.currentGuildId}
         isVoiceConnected={session.isVoiceConnected}
+        isChristmas={isChristmas}
         initialUrl={r.playlistModalInitialUrl}
         onSuccess={(count, title) => { r.setNotice(`Added ${count} song(s) from "${title}" to queue`); r.setPlaylistModalInitialUrl('') }}
         onError={(msg) => r.setNotice(msg)}
       />
-      <PatchNotesModal open={r.patchNotesOpen} onOpenChange={r.setPatchNotesOpen} />
+      <PatchNotesModal open={r.patchNotesOpen} onOpenChange={r.setPatchNotesOpen} isChristmas={isChristmas} />
     </>
   )
 }
@@ -158,6 +158,7 @@ function MusicRoomModals({ r }: { r: MusicRoomController }) {
 function MusicRoom() {
   const r = useMusicRoomController()
   const { session, ai, stream, controls } = r
+  const { theme, setTheme, isChristmas, themes } = useTheme()
   const ambientSrc = optimizeSmallThumbnailUrl(r.displayCurrent.image)
   const [ambientPalette, setAmbientPalette] = useState<AmbientPalette>(() => getCachedAmbientPalette(ambientSrc))
 
@@ -167,6 +168,8 @@ function MusicRoom() {
 
   const cookieState = r.youtubeCookies.isAdmin ? r.youtubeCookies.status?.state : null
   const cookieAlertState = cookieState === 'expired' || cookieState === 'expiring_soon' ? cookieState : null
+  const effectiveBotChannel = stream.botChannelName || session.currentBotChannelName
+  const effectiveListenerCount = stream.listenerCount > 0 ? stream.listenerCount : session.currentListenerCount
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -174,56 +177,83 @@ function MusicRoom() {
         <div
           className="ambient-art"
           aria-hidden="true"
-          style={{ backgroundImage: buildAmbientGradient(ambientPalette) }}
+          style={{ backgroundImage: buildAmbientGradient(ambientPalette, isChristmas) }}
         />
         <div className="ambient-shade" aria-hidden="true" />
+        {isChristmas && !session.isSignedOut && <FallingSnow />}
         <RoomHeader
-          user={session.user}
-          isAuthLoaded={session.isAuthLoaded}
-          guilds={session.guilds}
-          currentGuildId={session.currentGuildId}
-          currentGuildName={session.currentGuildName}
-          currentVoiceChannelName={session.currentVoiceChannelName}
-          isVoiceConnected={session.isVoiceConnected}
-          unreadCount={r.unreadCount}
-          activeKeysCount={ai.activeKeysCount}
-          totalKeysCount={ai.totalKeysCount}
-          cookieAlertState={cookieAlertState}
-          onSelectGuild={session.selectGuild}
-          onOpenPatchNotes={() => r.setPatchNotesOpen(true)}
-          onOpenAiKeys={() => ai.openPanel('keys')}
-          onOpenDialog={r.setDialog}
+          session={{
+            user: session.user,
+            isAuthLoaded: session.isAuthLoaded,
+            guilds: session.guilds,
+            currentGuildId: session.currentGuildId,
+            currentGuildName: session.currentGuildName,
+            currentVoiceChannelName: session.currentVoiceChannelName,
+            isVoiceConnected: session.isVoiceConnected,
+            isListenIn: session.isListenIn,
+          }}
+          pool={{
+            unreadCount: r.unreadCount,
+            activeKeysCount: ai.activeKeysCount,
+            totalKeysCount: ai.totalKeysCount,
+            cookieAlertState,
+          }}
+          themeConfig={{ theme, themes, onSelectTheme: setTheme }}
+          actions={{
+            onSelectGuild: session.selectGuild,
+            onOpenPatchNotes: () => r.setPatchNotesOpen(true),
+            onOpenAiKeys: () => ai.openPanel('keys'),
+            onOpenDialog: r.setDialog,
+          }}
         />
+        {isChristmas && !session.isSignedOut && <StringLightsGarland />}
 
         <main
-          className="room-main"
+          className={`room-main${session.isListenIn ? ' is-listen-in' : ''}`}
           style={session.isLocked ? { opacity: 0.25, pointerEvents: 'none', userSelect: 'none' } : undefined}
           inert={session.isLocked ? true : undefined}
           aria-hidden={session.isLocked}
         >
+          {session.isListenIn && session.user && (
+            <ListenInBanner
+              user={session.user}
+              currentGuild={session.currentGuild}
+              isCheckingVoice={session.isCheckingVoice}
+              isChristmas={isChristmas}
+              onRefreshVoice={() => { void session.refreshVoiceStatus(true) }}
+            />
+          )}
           <PageIntroBar />
 
-          <MusicRoomWorkspace r={r} />
-          <AiAssistantDialog ai={ai} isVoiceConnected={session.isVoiceConnected} summoned={session.summoned} />
+          <MusicRoomWorkspace r={r} isChristmas={isChristmas} />
+          <AiAssistantDialog ai={ai} isVoiceConnected={session.isVoiceConnected} isChristmas={isChristmas} summoned={session.summoned} />
           <SessionBand
             summoned={session.summoned}
             currentGuildName={session.currentGuildName}
             currentVoiceChannelName={session.currentVoiceChannelName}
+            botChannelName={effectiveBotChannel}
+            listenerCount={effectiveListenerCount}
+            listeners={stream.listeners}
             isVoiceConnected={session.isVoiceConnected}
+            isListenIn={session.isListenIn}
+            isChristmas={isChristmas}
             stopVotes={stream.votes.stop}
             stopVotesReq={stream.votes.stopRequired}
             onSummon={() => { void controls.handleSummon() }}
             onStop={() => { void controls.handleStop() }}
           />
           <footer className="app-footer">
-            <span>Music brings us together.</span>
+            <span className="flex items-center gap-2">
+              {isChristmas && <SnowmanFooter />}
+              <span>Music brings us together.</span>
+            </span>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => r.setDialog('contribution')}><Github size={13} className="mr-1" />Contribute &amp; Bugs</Button>
               <Button variant="ghost" size="sm" onClick={() => r.setDialog('help')}><CircleHelp size={13} className="mr-1" />Need a hand?</Button>
             </div>
           </footer>
         </main>
-        <MusicRoomModals r={r} />
+        <MusicRoomModals r={r} isChristmas={isChristmas} />
       </div>
     </TooltipProvider>
   )

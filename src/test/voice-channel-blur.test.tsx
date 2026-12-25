@@ -37,7 +37,7 @@ describe('Voice channel gating & Contribution section', () => {
     expect(main).toHaveAttribute('inert')
   })
 
-  it('displays join voice channel overlay when logged in but not in VC', async () => {
+  it('shows listen-in mode with sharp live room and disabled controls when logged in but not in VC', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getGuilds).mockResolvedValue({ guilds: [] })
 
@@ -45,18 +45,20 @@ describe('Voice channel gating & Contribution section', () => {
     render(<Component />)
 
     await waitFor(() => {
-      expect(screen.getByText('Join a voice channel')).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: /Listen-in mode/i })).toBeInTheDocument()
       expect(screen.getByText(/TestUser/)).toBeInTheDocument()
       expect(screen.getByText("I've joined a voice channel")).toBeInTheDocument()
+      expect(screen.getByText('Join a voice channel to add songs')).toBeInTheDocument()
     })
 
+    expect(screen.queryByRole('heading', { name: 'Join a voice channel' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Schedule/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /View Server Calendar/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Watching')).toBeInTheDocument()
 
+    // Room content stays fully sharp, readable, and interactive for scrolling/viewing
     const main = document.querySelector('.room-main')
-    expect(main).toHaveStyle('opacity: 0.25')
-    expect(main).toHaveStyle('pointer-events: none')
-    expect(main).toHaveAttribute('inert')
+    expect(main).not.toHaveStyle('opacity: 0.25')
+    expect(main).not.toHaveAttribute('inert')
   })
 
   it('restores UI and shows live session when user is in a voice channel', async () => {
@@ -154,14 +156,16 @@ describe('Voice channel gating & Contribution section', () => {
     expect(backendLink).toHaveAttribute('href', 'https://github.com/AnhNTSE183225/music-bot')
   })
 
-  it('gates access with join voice channel overlay when guilds exist but user is not in voice', async () => {
+  it('shows listen-in banner and listener count when guilds exist but user is not in voice', async () => {
     vi.mocked(api.checkAuth).mockResolvedValue({ id: '12345', username: 'TestUser', avatar: null })
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
         {
           id: 'guild1',
           name: 'Gaming Community',
-          bot_connected: false,
+          bot_connected: true,
+          bot_channel_name: 'General',
+          listener_count: 3,
         },
         {
           id: 'guild2',
@@ -175,13 +179,14 @@ describe('Voice channel gating & Contribution section', () => {
     render(<Component />)
 
     await waitFor(() => {
-      expect(screen.getByText('Join a voice channel')).toBeInTheDocument()
-      expect(screen.queryByRole('region', { name: /Server schedule/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('region', { name: /Listen-in mode/i })).toBeInTheDocument()
+      expect(screen.getByText(/3 listening/)).toBeInTheDocument()
+      expect(screen.getByText(/in #General/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Open Discord/i })).toBeInTheDocument()
     })
 
     const main = document.querySelector('.room-main')
-    expect(main).toHaveStyle('opacity: 0.25')
-    expect(main).toHaveStyle('pointer-events: none')
-    expect(main).toHaveAttribute('inert')
+    expect(main).not.toHaveStyle('opacity: 0.25')
+    expect(main).not.toHaveAttribute('inert')
   })
 })

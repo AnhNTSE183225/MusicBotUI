@@ -144,6 +144,12 @@ export async function checkAuth(): Promise<DiscordUser | null> {
     }
 }
 
+export interface VoiceListener {
+    id: string;
+    name: string;
+    avatar?: string | null;
+}
+
 export interface GuildSession {
     id: string;
     name: string;
@@ -151,6 +157,8 @@ export interface GuildSession {
     channel_id?: string;
     channel_name?: string;
     bot_connected: boolean;
+    bot_channel_name?: string | null;
+    listener_count?: number;
     is_admin?: boolean;
 }
 
@@ -161,6 +169,8 @@ interface RawGuildEntry {
     channel_id?: string | number | null;
     channel_name?: string | null;
     bot_connected?: boolean;
+    bot_channel_name?: string | null;
+    listener_count?: number;
     is_admin?: boolean;
 }
 
@@ -196,6 +206,8 @@ export async function getGuilds(): Promise<{ guilds: GuildSession[] }> {
                 channel_id: g.channel_id ? String(g.channel_id) : undefined,
                 channel_name: g.channel_name || undefined,
                 bot_connected: Boolean(g.bot_connected),
+                bot_channel_name: g.bot_channel_name ?? null,
+                listener_count: typeof g.listener_count === 'number' ? g.listener_count : 0,
                 is_admin: Boolean(g.is_admin),
             }));
             return { guilds };
@@ -260,6 +272,9 @@ export interface QueuePlaybackState {
     is_playing: boolean;
     is_paused: boolean;
     bot_connected: boolean;
+    bot_channel_name?: string | null;
+    listener_count?: number;
+    listeners?: VoiceListener[];
     position: number;
 }
 

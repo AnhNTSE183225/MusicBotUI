@@ -29,6 +29,7 @@ interface LyricsViewProps {
   userOffset: number
   effectiveTime: number
   activeLineIndex: number
+  readOnly?: boolean
   activeLineRef: RefObject<HTMLDivElement | null>
   lyricsContainerRef: RefObject<HTMLDivElement | null>
   onScroll: () => void
@@ -46,6 +47,7 @@ export const LyricsView = memo(function LyricsView({
   userOffset,
   effectiveTime,
   activeLineIndex,
+  readOnly = false,
   activeLineRef,
   lyricsContainerRef,
   onScroll,
@@ -147,12 +149,12 @@ export const LyricsView = memo(function LyricsView({
               <span>Click any line to sync</span>
             </span>
           </div>
-          <div className="lyrics-sync-controls">
-            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => onAdjustOffset(-0.5)}>-0.5s</Button>
+          <div className="lyrics-sync-controls" title={readOnly ? 'Join voice to control' : undefined}>
+            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={() => onAdjustOffset(-0.5)}>-0.5s</Button>
             {userOffset !== 0 && (
-              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={onResetOffset}>Reset</Button>
+              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={onResetOffset}>Reset</Button>
             )}
-            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => onAdjustOffset(0.5)}>+0.5s</Button>
+            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={() => onAdjustOffset(0.5)}>+0.5s</Button>
           </div>
         </div>
       )}

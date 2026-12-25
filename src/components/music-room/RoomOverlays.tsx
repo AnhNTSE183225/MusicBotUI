@@ -1,39 +1,116 @@
 import { memo } from 'react'
-import { ArrowDownToLine, ArrowUpRight, Bug, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Bell, Bug, ExternalLink, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { getLoginUrl, type DiscordUser, type GuildSession } from '@/lib/api'
+import { getLoginUrl, type DiscordUser, type GuildSession, type VoiceListener } from '@/lib/api'
 import logoIcon from '@/assets/logo_icon.svg'
+import logoIconChristmas from '@/assets/themes/christmas/logo_icon.svg'
 import { GitHubRepoLinks } from '@/components/music-room/IconControl'
 import { YoutubeCookiesPanel } from '@/components/music-room/YoutubeCookiesPanel'
+import {
+  FallingSnow,
+  HollySprig,
+  SnowCap,
+  SnowmanSignIn,
+  StringLightsGarland,
+} from '@/components/themes/ChristmasDecorations'
 import type { YoutubeCookiesController } from '@/hooks/useYoutubeCookiesStatus'
 
-export const SessionBand = memo(function SessionBand({
+function SessionAvatarStack({
+  listeners,
+  listenerCount,
+}: {
+  listeners: VoiceListener[]
+  listenerCount: number
+}) {
+  const visible = listeners.slice(0, 4)
+  const overflow = Math.max(0, listenerCount - visible.length)
+  return (
+    <div className="session-avatar-stack" aria-label={`${listenerCount} listeners in voice`}>
+      {visible.map((l) =>
+        l.avatar ? (
+          <img key={l.id} src={l.avatar} alt={l.name} title={l.name} className="session-listener-avatar" />
+        ) : (
+          <span key={l.id} title={l.name} className="session-listener-avatar is-fallback">
+            {l.name.charAt(0).toUpperCase()}
+          </span>
+        ),
+      )}
+      {overflow > 0 && <span className="session-listener-avatar is-more">+{overflow}</span>}
+    </div>
+  )
+}
+
+function SessionBandCopy({
   summoned,
   currentGuildName,
-  currentVoiceChannelName,
+  displayChannel,
+  listenerCount,
+  isListenIn,
+}: {
+  summoned: boolean
+  currentGuildName: string
+  displayChannel: string | null
+  listenerCount: number
+  isListenIn: boolean
+}) {
+  if (isListenIn) {
+    const primary = listenerCount > 0
+      ? `${listenerCount} listening`
+      : summoned
+        ? `Playing in ${currentGuildName}`
+        : `Waiting in ${currentGuildName}`
+    const secondary = summoned
+      ? `${currentGuildName}${displayChannel ? ` · #${displayChannel}` : ''}`
+      : 'MusicBỏTúi is not currently in a voice channel'
+    return (
+      <div className="session-info">
+        <strong>
+          {primary}
+          {displayChannel ? <span className="font-normal text-muted-foreground"> in #{displayChannel}</span> : null}
+        </strong>
+        <span>{secondary}</span>
+      </div>
+    )
+  }
+  return (
+    <div className="session-info">
+      <strong>{summoned ? `Together in ${currentGuildName}` : `Waiting in ${currentGuildName}`}</strong>
+      <span>{summoned ? `${currentGuildName} · #${displayChannel || 'voice'}` : 'MusicBỏTúi is not in this channel'}</span>
+    </div>
+  )
+}
+
+function SessionBandActions({
+  summoned,
   isVoiceConnected,
+  isListenIn,
   stopVotes,
   stopVotesReq,
   onSummon,
   onStop,
 }: {
   summoned: boolean
-  currentGuildName: string
-  currentVoiceChannelName: string
   isVoiceConnected: boolean
+  isListenIn: boolean
   stopVotes: number
   stopVotesReq: number
   onSummon: () => void
   onStop: () => void
 }) {
-  return (
-    <div className="session-band">
-      <div className="voice-icon"><Radio size={19} /></div>
-      <div className="session-info">
-        <strong>{summoned ? `Together in ${currentGuildName}` : `Waiting in ${currentGuildName}`}</strong>
-        <span>{summoned ? `${currentGuildName} · #${currentVoiceChannelName}` : 'MusicBỏTúi is not in this channel'}</span>
+  if (isListenIn) {
+    return (
+      <div className="session-status">
+        <Button variant="outline" size="sm" asChild className="h-8 text-xs rounded-full">
+          <a href="https://discord.com/channels/@me" target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={13} className="mr-1.5" />Open Discord
+          </a>
+        </Button>
       </div>
+    )
+  }
+  return (
+    <>
       <div className="session-status">
         {summoned ? (
           <><span className="status-dot" />Connected</>
@@ -43,86 +120,183 @@ export const SessionBand = memo(function SessionBand({
       </div>
       <span className="session-divider" />
       {summoned ? (
-        <Button variant="ghost" className="session-menu relative hover:text-red-400 hover:bg-red-500/10" style={{ marginRight: '8px', color: '#ef4444' }} onClick={onStop} disabled={!isVoiceConnected}>
-          <Square size={15} className="mr-1.5" fill="currentColor" />
+        <Button variant="outline" size="sm" className="session-stop-btn relative" onClick={onStop} disabled={!isVoiceConnected} title="Vote to stop the bot">
+          <Square size={13} className="mr-1.5" fill="currentColor" />
           Stop Bot
-          <span className="absolute -top-1.5 -right-1.5 text-[10px] font-semibold bg-red-500/30 text-red-300 px-1.5 py-[1px] rounded pointer-events-none border border-red-500/30">
-            {stopVotes}/{stopVotesReq || 1}
-          </span>
+          <span className="session-vote-chip">{stopVotes}/{stopVotesReq || 1}</span>
         </Button>
       ) : (
         <Button variant="ghost" className="session-menu" onClick={onSummon} disabled={!isVoiceConnected}>
           <Headphones size={15} />Join channel
         </Button>
       )}
+    </>
+  )
+}
+
+export const SessionBand = memo(function SessionBand({
+  summoned,
+  currentGuildName,
+  currentVoiceChannelName,
+  botChannelName,
+  listenerCount,
+  listeners,
+  isVoiceConnected,
+  isListenIn,
+  isChristmas,
+  stopVotes,
+  stopVotesReq,
+  onSummon,
+  onStop,
+}: {
+  summoned: boolean
+  currentGuildName: string
+  currentVoiceChannelName: string
+  botChannelName: string | null
+  listenerCount: number
+  listeners: VoiceListener[]
+  isVoiceConnected: boolean
+  isListenIn: boolean
+  isChristmas: boolean
+  stopVotes: number
+  stopVotesReq: number
+  onSummon: () => void
+  onStop: () => void
+}) {
+  const displayChannel = botChannelName || (isVoiceConnected ? currentVoiceChannelName : null)
+  const showAvatars = isListenIn && listeners.length > 0
+
+  return (
+    <div className="session-band relative">
+      {isChristmas && <SnowCap drips={['55%']} />}
+      {showAvatars ? (
+        <SessionAvatarStack listeners={listeners} listenerCount={listenerCount} />
+      ) : (
+        <div className="voice-icon"><Radio size={18} /></div>
+      )}
+      <SessionBandCopy
+        summoned={summoned}
+        currentGuildName={currentGuildName}
+        displayChannel={displayChannel}
+        listenerCount={listenerCount}
+        isListenIn={isListenIn}
+      />
+      <SessionBandActions
+        summoned={summoned}
+        isVoiceConnected={isVoiceConnected}
+        isListenIn={isListenIn}
+        stopVotes={stopVotes}
+        stopVotesReq={stopVotesReq}
+        onSummon={onSummon}
+        onStop={onStop}
+      />
     </div>
   )
 })
 
-export function AuthGateOverlay() {
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/78 p-4">
-      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-xl animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex flex-col items-center gap-2.5">
-          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain" />
-          <div className="logo-text text-2xl pt-1"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-semibold tracking-tight">Sign in to listen</h2>
-          <p className="text-muted-foreground text-sm">
-            Connect your Discord account to access your listening room, view the shared queue, and control MusicBỏTúi playback.
-          </p>
-        </div>
-        <Button size="lg" className="w-full font-semibold" onClick={() => { window.location.href = getLoginUrl() }}>
-          Login with Discord
-        </Button>
-        <GitHubRepoLinks />
-      </div>
-    </div>
-  )
-}
-
-export function VoiceGateOverlay({
+export function ListenInBanner({
   user,
   currentGuild,
   isCheckingVoice,
+  isChristmas,
   onRefreshVoice,
 }: {
   user: DiscordUser
   currentGuild?: GuildSession
   isCheckingVoice: boolean
+  isChristmas: boolean
   onRefreshVoice: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/78 p-4">
-      <div className="max-w-md w-full p-8 text-center glass-surface flex flex-col items-center gap-6 rounded-2xl border border-white/10 shadow-xl animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex flex-col items-center gap-2.5">
-          <img src={logoIcon} alt="MusicBỏTúi Logo" className="w-16 h-16 object-contain" />
-          <div className="logo-text text-2xl pt-1"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
+    <section className="listen-in-banner relative" aria-label="Listen-in mode">
+      {isChristmas && <SnowCap drips={['22%', '64%']} />}
+      <div className="listen-in-bell">
+        <Bell size={18} />
+        {isChristmas && <HollySprig />}
+      </div>
+      <div className="listen-in-copy">
+        <p className="listen-in-title">
+          You&apos;re listening in as <span className="listen-in-user">{user.username}</span>
+        </p>
+        <p className="listen-in-sub">
+          Join any voice channel in {currentGuild ? <strong className="text-foreground font-medium">{currentGuild.name}</strong> : 'a Discord server where MusicBỏTúi is present'} to add songs, vote and control playback.
+        </p>
+      </div>
+      <div className="listen-in-actions">
+        <Button size="sm" className="listen-in-cta" onClick={onRefreshVoice} disabled={isCheckingVoice}>
+          <RefreshCw className={`w-4 h-4 ${isCheckingVoice ? 'animate-spin' : ''}`} />
+          {isCheckingVoice ? 'Checking channel status...' : "I've joined a voice channel"}
+        </Button>
+        <button
+          type="button"
+          className="listen-in-logout"
+          onClick={() => { localStorage.removeItem('auth_token'); window.location.reload() }}
+        >
+          Wrong account? Log out
+        </button>
+      </div>
+    </section>
+  )
+}
+
+export function AuthGateOverlay({ isChristmas = true }: { isChristmas?: boolean }) {
+  return (
+    <div className="signin-gate fixed inset-0 z-50 flex flex-col items-center justify-center p-4 overflow-hidden">
+      {isChristmas && (
+        <>
+          <div className="signin-garland-wrap">
+            <StringLightsGarland />
+          </div>
+          <FallingSnow />
+        </>
+      )}
+      <div className="signin-room-ghost" aria-hidden="true">
+        <div className="signin-ghost-card">
+          <div className="h-3 w-24 rounded-full bg-border" />
+          <div className="mt-6 h-56 rounded-xl border border-border" />
+          <div className="mt-6 h-3 w-1/2 rounded-full bg-border" />
+          <div className="mt-3 h-3 w-1/3 rounded-full bg-border" />
         </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-semibold tracking-tight">Join a voice channel</h2>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            You are signed in as <strong className="text-foreground">{user.username}</strong>, but you are not currently in a voice channel in {currentGuild ? <strong className="text-foreground">{currentGuild.name}</strong> : 'a Discord server where MusicBỏTúi is present'}.
-          </p>
-          <p className="text-muted-foreground text-xs">
-            Hop into any voice channel in Discord so MusicBỏTúi can stream music, sync lyrics, and manage the queue.
-          </p>
+        <div className="signin-ghost-card space-y-5">
+          <div className="h-3 w-20 rounded-full bg-border" />
+          <div className="h-10 border-b border-border" />
+          <div className="h-10 border-b border-border" />
+          <div className="h-10 border-b border-border" />
+          <div className="h-10 border-b border-border" />
         </div>
-        <div className="w-full flex flex-col gap-2.5 pt-1">
-          <Button size="lg" className="w-full font-semibold flex items-center justify-center gap-2" onClick={onRefreshVoice} disabled={isCheckingVoice}>
-            <RefreshCw className={`w-4 h-4 ${isCheckingVoice ? 'animate-spin' : ''}`} />
-            {isCheckingVoice ? 'Checking channel status...' : "I've joined a voice channel"}
+      </div>
+
+      <div className="relative w-full max-w-[440px]">
+        {isChristmas && <SnowmanSignIn />}
+        <div className="signin-card relative p-7 text-center glass-surface flex flex-col items-center gap-5">
+          {isChristmas && <SnowCap drips={['38%', '78%']} />}
+          <div className="flex flex-col items-center gap-2">
+            <span className="brand-logo-wrap is-large">
+              <img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi Logo" className="w-20 h-20 object-contain" />
+            </span>
+            <p className="eyebrow mt-1">WELCOME TO THE ROOM</p>
+            <div className="logo-text text-2xl"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-[26px] font-bold tracking-tight font-display">Sign in to listen</h2>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              Connect your Discord account to access your listening room, view the shared queue, and control MusicBỏTúi playback.
+            </p>
+          </div>
+          <Button size="lg" className="w-full font-semibold rounded-full" onClick={() => { window.location.href = getLoginUrl() }}>
+            Login with Discord
           </Button>
-          <div className="flex items-center justify-between text-xs text-muted-foreground px-1 pt-1">
-            <span>Wrong Discord account?</span>
-            <button type="button" className="text-primary hover:underline font-medium cursor-pointer" onClick={() => { localStorage.removeItem('auth_token'); window.location.reload() }}>
-              Log out
-            </button>
+          <div className="w-full border-t border-border pt-4">
+            <GitHubRepoLinks />
           </div>
         </div>
-        <GitHubRepoLinks />
       </div>
+
+      {isChristmas ? (
+        <div className="signin-snow-drift" aria-hidden="true">
+          <span>Music brings us together.</span>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -130,11 +304,13 @@ export function VoiceGateOverlay({
 export function RoomInfoDialog({
   dialog,
   isVoiceConnected,
+  isChristmas = false,
   youtubeCookies,
   onChangeDialog,
 }: {
   dialog: 'connection' | 'help' | 'contribution' | null
   isVoiceConnected: boolean
+  isChristmas?: boolean
   youtubeCookies?: YoutubeCookiesController
   onChangeDialog: (next: 'connection' | 'help' | 'contribution' | null) => void
 }) {
@@ -142,8 +318,9 @@ export function RoomInfoDialog({
     <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) onChangeDialog(null) }}>
       {dialog === 'contribution' ? (
         <DialogContent className="connection-dialog max-w-lg">
+          {isChristmas && <SnowCap variant="modal" />}
           <DialogHeader>
-            <div className="dialog-icon flex items-center gap-2"><img src={logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
+            <div className="dialog-icon flex items-center gap-2"><img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
             <DialogTitle>Contribute to MusicBỏTúi &amp; Report Bugs</DialogTitle>
             <DialogDescription>MusicBỏTúi is open source! Have an idea, found an issue, or want to build new features? We&apos;d love your contributions.</DialogDescription>
           </DialogHeader>
@@ -175,8 +352,9 @@ export function RoomInfoDialog({
         </DialogContent>
       ) : (
         <DialogContent className="connection-dialog">
+          {isChristmas && <SnowCap variant="modal" />}
           <DialogHeader>
-            <div className="dialog-icon flex items-center gap-2"><img src={logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
+            <div className="dialog-icon flex items-center gap-2"><img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
             <DialogTitle>{dialog === 'help' ? 'Your shared listening room' : 'Connect MusicBỏTúi'}</DialogTitle>
             <DialogDescription>{dialog === 'help' ? 'This is a live session connected to your Discord bot.' : 'You are currently connected to Discord with MusicBỏTúi.'}</DialogDescription>
           </DialogHeader>

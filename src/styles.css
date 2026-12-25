@@ -4,8 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Figtree', sans-serif;
-  --font-display: 'Outfit', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Inter', sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -51,6 +51,31 @@
   --avatar-peach: oklch(0.75 0.07 45);
   --avatar-mint: oklch(0.78 0.06 165);
   --avatar-rose: oklch(0.72 0.07 350);
+  --gold: oklch(0.79 0.19 153);
+  --card-radius: 8px;
+}
+
+/* Multi-theme token overrides: adding a new theme = 1 [data-theme="..."] block + 1 entry in src/lib/theme.ts */
+[data-theme="christmas"] {
+  --background: #0D1A16;
+  --foreground: #F5F2EA;
+  --card: #14261F;
+  --popover: #14261F;
+  --primary: #C22F3F;
+  --primary-foreground: #F5F2EA;
+  --secondary: #1B332A;
+  --muted-foreground: #9FC4BC;
+  --accent: #24402F;
+  --border: #24402F;
+  --destructive: #E04F5E;
+  --surface-top: #172C24;
+  --surface-bottom: #14261F;
+  --glass-top: rgba(20, 38, 31, 0.92);
+  --glass-bottom: rgba(13, 26, 22, 0.92);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  --art-shadow: 0 12px 26px rgba(0, 0, 0, 0.44);
+  --gold: #E9B949;
+  --card-radius: 20px;
 }
 @layer base {
   * { border-color: var(--border); letter-spacing: 0; scrollbar-width: thin; scrollbar-color: color-mix(in oklch,var(--foreground) 18%,transparent) transparent; }
@@ -71,7 +96,7 @@
 .app-header { height: 56px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--foreground); transition: opacity 0.2s; flex-shrink: 0; }
 .brand:hover { opacity: 0.9; }
-.brand-logo-img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.brand-logo-img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
 .logo-text { font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 800; font-size: 21px; letter-spacing: -0.02em; display: inline-flex; align-items: baseline; line-height: 1; }
 .logo-text .music { color: #FFFFFF; margin-right: 2px; }
 .logo-text .botui { color: #00E676; }
@@ -157,7 +182,7 @@ h1 { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-h
 /* Real-time Synced Lyrics Styles */
 .lyrics-view-shell { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .lyrics-view-shell::before, .lyrics-view-shell::after { content: ''; position: absolute; left: 0; right: 5px; height: 22px; pointer-events: none; z-index: 2; }
-.lyrics-view-shell::before { top: 0; background: linear-gradient(to bottom, var(--surface-top), transparent); }
+.lyrics-view-shell::before { top: 0; background: linear-gradient(to bottom, var(--surface-bottom), transparent); }
 .lyrics-view-shell::after { bottom: 0; background: linear-gradient(to top, var(--surface-bottom), transparent); }
 .lyrics-view { flex: 1; min-height: 0; max-height: 350px; overflow-y: auto; overflow-x: hidden; position: relative; overscroll-behavior: contain; padding: 18px 6px 24px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: color-mix(in oklch,var(--foreground) 16%,transparent) transparent; }
 .lyrics-view::-webkit-scrollbar { width: 5px; }
@@ -1382,5 +1407,725 @@ h1 { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-h
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .xmas-flake {
+    animation: none !important;
+    opacity: 0.25 !important;
+  }
+  .xmas-bulb {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   Multi-Theme & Christmas Decorations (Rule 11 Software-Render Safe)
+   ============================================================ */
+.brand-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Falling Snow — behind cards, click-through, transform-only, paused when hidden */
+.xmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-snow-layer.is-paused .xmas-flake {
+  animation-play-state: paused;
+}
+
+.xmas-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #F5F2EA;
+  animation-name: xmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+
+@keyframes xmas-snow-fall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  50% {
+    transform: translate3d(var(--xmas-drift, 14px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--xmas-drift, 14px) * -0.4), 108vh, 0);
+  }
+}
+
+/* String Lights Garland — thin wire under header, opacity-only twinkle */
+.xmas-garland {
+  position: relative;
+  height: 22px;
+  padding: 0 32px;
+  margin-bottom: -6px;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.xmas-garland-wire {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 16px;
+  color: #3e6453;
+}
+
+.xmas-garland-bulbs {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 20px;
+}
+
+.xmas-bulb {
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: xmas-twinkle 3.8s ease-in-out infinite;
+}
+
+.xmas-bulb.is-cran { color: #D23A4A; }
+.xmas-bulb.is-gold { color: #E9B949; }
+.xmas-bulb.is-pine { color: #4FB37A; }
+
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
+
+/* Snow Caps & Drips (organic SVG curve, zero layout height impact) */
+.xmas-snow-cap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: -6px;
+  width: calc(100% - 32px);
+  height: 12px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.xmas-snow-cap.is-modal {
+  left: 22px;
+  right: 22px;
+  top: -5px;
+  width: calc(100% - 44px);
+  height: 11px;
+}
+
+.xmas-drip {
+  position: absolute;
+  top: 2px;
+  width: 5px;
+  border-radius: 0 0 5px 5px;
+  background: #F5F2EA;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Snowmen */
+.xmas-snowman-corner {
+  position: absolute;
+  top: -42px;
+  right: 20px;
+  width: 38px;
+  height: 50px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.xmas-snowman-footer {
+  width: 20px;
+  height: 24px;
+  margin-top: -4px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.xmas-snowman-signin {
+  position: absolute;
+  left: -86px;
+  bottom: 0;
+  width: 78px;
+  height: 102px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.xmas-snowman-empty {
+  width: 108px;
+  height: 100px;
+  pointer-events: none;
+}
+
+.xmas-holly {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.xmas-wrapped-record {
+  width: 100%;
+  height: 100%;
+  max-width: 180px;
+  max-height: 180px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #0D1A16;
+  border: 1px solid var(--border);
+  padding: 12px;
+}
+
+/* Keep main UI above snow layer */
+.app-header,
+.room-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Theme overrides for cards, typography & semantic accents */
+[data-theme="christmas"] .glass-surface,
+[data-theme="christmas"] .session-band,
+[data-theme="christmas"] .listen-in-banner,
+[data-theme="christmas"] .ai-panel,
+[data-theme="christmas"] .playlist-modal,
+[data-theme="christmas"] .patch-notes-dialog,
+[data-theme="christmas"] .connection-dialog {
+  border-radius: var(--card-radius);
+}
+
+[data-theme="christmas"] .eyebrow,
+[data-theme="christmas"] .section-label,
+[data-theme="christmas"] .queue-count,
+[data-theme="christmas"] .track-number {
+  color: var(--gold);
+}
+
+[data-theme="christmas"] .heading-dot {
+  color: var(--gold);
+}
+
+[data-theme="christmas"] .queue-count {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+[data-theme="christmas"] .tab-badge {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  font-size: 11px;
+}
+
+[data-theme="christmas"] .logo-text .botui {
+  color: var(--gold);
+}
+
+[data-theme="christmas"] .resolving-pill-badge {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+/* Semantic color corrections: keep healthy/connected/idle indicators warm gold or pine green */
+[data-theme="christmas"] .ai-pool-btn.is-healthy {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 36%, transparent);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+[data-theme="christmas"] .ai-pool-btn.is-healthy:hover {
+  background: color-mix(in srgb, var(--gold) 20%, transparent);
+}
+
+[data-theme="christmas"] .ai-pool-btn.is-healthy .ai-pool-sparkle,
+[data-theme="christmas"] .ai-search-sparkle,
+[data-theme="christmas"] .ai-panel-title svg {
+  color: var(--gold);
+}
+
+[data-theme="christmas"] .session-band {
+  margin-top: 20px;
+}
+
+[data-theme="christmas"] .session-status {
+  color: #4FB37A;
+}
+
+[data-theme="christmas"] .status-dot {
+  background: #4FB37A;
+}
+
+[data-theme="christmas"] .equalizer:not(.is-playing) i {
+  background: var(--gold);
+}
+
+[data-theme="christmas"] .source-dot {
+  background: var(--muted-foreground);
+}
+
+[data-theme="christmas"] .source-dot.is-live {
+  background: #4FB37A;
+}
+
+[data-theme="christmas"] .room-main .player-panel,
+[data-theme="christmas"] .room-main .queue-panel {
+  overflow: visible;
+}
+
+/* Keep desktop header status pill clean across themes */
+.header-channel.is-watching {
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.preview-tag.is-watching {
+  color: var(--muted-foreground);
+  border-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+}
+
+.preview-tag.is-live {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
+}
+
+/* Listen-in Banner */
+.listen-in-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 18px;
+  margin-bottom: 12px;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface-bottom));
+}
+
+.listen-in-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.listen-in-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.listen-in-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.3;
+}
+
+.listen-in-user {
+  color: var(--gold);
+}
+
+.listen-in-sub {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.listen-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.listen-in-cta {
+  border-radius: 9999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.listen-in-logout {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.listen-in-logout:hover {
+  color: var(--foreground);
+}
+
+/* Sign-in Welcome Gate */
+.signin-gate {
+  background: var(--background);
+}
+
+.signin-garland-wrap {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.signin-room-ghost {
+  position: absolute;
+  top: 72px;
+  left: 40px;
+  right: 40px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.signin-ghost-card {
+  height: 520px;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border);
+  padding: 24px;
+}
+
+.signin-card {
+  border-radius: var(--card-radius);
+  z-index: 3;
+}
+
+.signin-snow-drift {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52px;
+  background: rgba(245, 242, 234, 0.92);
+  border-radius: 60% 60% 0 0 / 100% 100% 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.signin-snow-drift span {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: #0D1A16;
+  margin-top: 6px;
+}
+
+/* Player horizontal desktop layout (fits 1280x832 & 1366x768 with no page scroll) */
+.player-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.player-meta-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .room-main {
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+
+  .player-body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 18px;
+    margin-top: 4px;
+    margin-bottom: 14px;
+  }
+
+  .player-body .artwork-stage {
+    width: 196px;
+    max-width: 196px;
+    aspect-ratio: 1;
+    align-self: center;
+    flex-shrink: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .player-body .track-details {
+    margin-top: 0;
+  }
+
+  .player-body .progress-area {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+
+  .player-body .playback-controls {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  .player-body .volume-controls {
+    margin: 10px 0 0;
+    max-width: 240px;
+  }
+
+  .room-main .music-layout {
+    height: 440px;
+    min-height: 440px;
+  }
+
+  .room-main.is-listen-in .music-layout {
+    height: 386px;
+    min-height: 386px;
+  }
+
+  .room-main .player-panel,
+  .room-main .queue-panel {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .room-main .queue-list,
+  .room-main.is-listen-in .queue-list,
+  .room-main .lyrics-view {
+    flex: 1 1 0%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .room-main .lyrics-view {
+    background: var(--surface-bottom);
+    contain: layout paint;
+  }
+
+  .room-main .queue-bottom,
+  .room-main .lyrics-sync-bar {
+    flex-shrink: 0;
+  }
+
+  .room-main .empty-queue {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+}
+
+/* Keep 1366x768 laptop height strictly no-scroll even with the listen-in banner visible */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .room-main {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+  .listen-in-banner {
+    padding: 8px 16px;
+    margin-bottom: 8px;
+  }
+  .room-main .page-intro {
+    margin-bottom: 10px;
+  }
+  .room-main .music-layout {
+    height: 432px;
+    min-height: 432px;
+  }
+  .room-main.is-listen-in .music-layout {
+    height: 368px;
+    min-height: 368px;
+  }
+  .room-main.is-listen-in .empty-queue {
+    min-height: 0;
+  }
+  .room-main.is-listen-in .queue-list {
+    max-height: none;
+  }
+  .room-main.is-listen-in .session-band {
+    margin-top: 14px;
+    padding: 8px 14px;
+  }
+  .app-footer {
+    margin: 8px 0 6px;
+  }
+}
+
+/* Lock & vote badges */
+.player-lock-badge {
+  position: absolute;
+  right: 2px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.vote-pill-badge {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(0, 0, 0, 0.72);
+  color: #F5F2EA;
+  padding: 0 5px;
+  border-radius: 4px;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.vote-pill-badge.is-skip {
+  top: -8px;
+  right: -12px;
+}
+
+.listen-in-hint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 10px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* Locked add-track bar in listen-in mode */
+.add-track.is-locked {
+  color: var(--muted-foreground);
+  background: var(--background);
+  border-style: dashed;
+  cursor: not-allowed;
+  min-height: 41px;
+}
+
+/* Session Band listeners & distinct destructive Stop Bot button */
+.session-avatar-stack {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  flex-shrink: 0;
+}
+
+.session-listener-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  margin-left: -6px;
+  object-fit: cover;
+  border: 2px solid var(--background);
+  background: var(--secondary);
+}
+
+.session-listener-avatar.is-fallback,
+.session-listener-avatar.is-more {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.session-stop-btn {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 60%, transparent);
+  color: #F48B95;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.session-stop-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: #FFB4BC;
+}
+
+.session-vote-chip {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin-left: 4px;
+}
+
+/* Prevent cramped 2-line wrapping on Up next heading & AI buttons on mobile/tablet */
+@media (max-width: 1023px) {
+  .queue-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .queue-heading h2,
+  .ai-search-preview-btn,
+  .ai-outside-label {
+    white-space: nowrap;
+  }
+}
+
+/* Responsive hide decorative snowmen on compact widths */
+@media (max-width: 900px) {
+  .listen-in-banner {
+    flex-wrap: wrap;
+    padding: 12px 14px;
+  }
+  .listen-in-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .xmas-snowman-corner,
+  .xmas-snowman-signin,
+  .signin-room-ghost {
+    display: none;
+  }
+}
+
+@media (max-width: 740px) {
+  .xmas-garland {
+    padding: 0 12px;
+  }
+  .xmas-snowman-empty {
+    width: 88px;
+    height: 82px;
+  }
+  .listen-in-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

@@ -4,6 +4,7 @@ import {
   AudioLines,
   ListMusic,
   Loader2,
+  Lock,
   MoreHorizontal,
   Music2,
   Plus,
@@ -27,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { MarqueeText } from '@/components/MarqueeText'
 import { QueueTrackRow } from '@/components/music-room/QueueTrackRow'
 import { LyricsView } from '@/components/music-room/LyricsView'
+import { SnowCap, SnowmanCorner, SnowmanEmptyQueue } from '@/components/themes/ChristmasDecorations'
 import { isYouTubePlaylistUrl } from '@/lib/youtube'
 import type { AIAutoQueueConfig, DiscordUser, PlaybackStatus } from '@/lib/api'
 import type { LyricLine, LyricsData, Track } from '@/types/music'
@@ -93,6 +95,7 @@ export interface QueueAndLyricsPanelProps {
   user: DiscordUser | null
   activeTab: 'queue' | 'lyrics'
   isVoiceConnected: boolean
+  isChristmas: boolean
   summoned: boolean
   queueData: QueueListSnapshot
   addTrack: AddTrackState
@@ -101,7 +104,15 @@ export interface QueueAndLyricsPanelProps {
   actions: QueuePanelActions
 }
 
-function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
+function AddTrackBar({ addTrack, isVoiceConnected }: { addTrack: AddTrackState; isVoiceConnected: boolean }) {
+  if (!isVoiceConnected) {
+    return (
+      <div className="add-track is-locked" title="Join voice to control" aria-disabled="true">
+        <Lock size={15} className="shrink-0" aria-hidden="true" />
+        <span className="text-[13px]">Join a voice channel to add songs</span>
+      </div>
+    )
+  }
   const isProcessing = addTrack.processingCount > 0
   return (
     <>
@@ -164,6 +175,70 @@ function AddTrackBar({ addTrack }: { addTrack: AddTrackState }) {
   )
 }
 
+function getHeadingTooltips(
+  isVoiceConnected: boolean,
+  summoned: boolean,
+  aiBanner: AiBannerState,
+) {
+  if (!isVoiceConnected) {
+    const lock = 'Join voice to control'
+    return { autoFill: lock, search: lock, settings: lock, menu: lock }
+  }
+  const autoFill = !summoned
+    ? 'Summon bot to voice before enabling Auto-fill'
+    : aiBanner.aiAutoEnabled
+      ? `Auto-fill is ON ("${aiBanner.aiConfig?.prompt || 'Active'}") — click to turn off`
+      : 'Turn on AI Auto-fill'
+  const settings = aiBanner.aiConfig?.prompt
+    ? `Current Auto-fill vibe: "${aiBanner.aiConfig.prompt}" (Click to edit rules)`
+    : 'Auto-fill Rules & Settings'
+  return {
+    autoFill,
+    search: 'Describe a vibe to search & preview AI song suggestions',
+    settings,
+    menu: undefined,
+  }
+}
+
+function QueuePanelOptionsMenu({
+  activeTab,
+  isVoiceConnected,
+  userOffset,
+  menuTitle,
+  onClearQueue,
+  onRefreshLyrics,
+  onResetOffset,
+}: {
+  activeTab: 'queue' | 'lyrics'
+  isVoiceConnected: boolean
+  userOffset: number
+  menuTitle?: string
+  onClearQueue: () => void
+  onRefreshLyrics: () => void
+  onResetOffset: () => void
+}) {
+  const disableTrigger = !isVoiceConnected && activeTab === 'queue'
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button aria-label={menuTitle || 'Panel options'} disabled={disableTrigger} title={disableTrigger ? menuTitle : undefined} className="queue-options-btn">
+          <MoreHorizontal size={18} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {activeTab === 'queue' ? (
+          <DropdownMenuItem disabled={!isVoiceConnected} onClick={onClearQueue}><Trash2 />Clear queue</DropdownMenuItem>
+        ) : (
+          <>
+            <DropdownMenuItem onClick={onRefreshLyrics}><RefreshCw />Refresh lyrics</DropdownMenuItem>
+            {userOffset !== 0 && <DropdownMenuItem disabled={!isVoiceConnected} onClick={onResetOffset}>Reset sync offset</DropdownMenuItem>}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function QueuePanelHeading({
   queueLength,
   activeTab,
@@ -185,11 +260,8 @@ function QueuePanelHeading({
   onRefreshLyrics: () => void
   onResetOffset: () => void
 }) {
-  const autoFillTitle = !summoned
-    ? 'Summon bot to voice before enabling Auto-fill'
-    : aiBanner.aiAutoEnabled
-      ? `Auto-fill is ON ("${aiBanner.aiConfig?.prompt || 'Active'}") — click to turn off`
-      : 'Turn on AI Auto-fill'
+  const tips = getHeadingTooltips(isVoiceConnected, summoned, aiBanner)
+  const autoIndicator = aiBanner.aiAutoEnabled ? 'ON' : 'OFF'
 
   return (
     <div className="queue-heading">
@@ -197,49 +269,36 @@ function QueuePanelHeading({
         <h2>
           Up next <span className="queue-count">{queueLength}</span>
           {aiBanner.aiConfig?.enabled && (
-            <span className="ai-active-badge" title="AI Auto-Queue is active"><Sparkles size={9} /> AI</span>
+            <span className="ai-active-badge" title="AI Auto-Queue is active"><Sparkles size={11} /> AI</span>
           )}
         </h2>
         <p>Your shared soundtrack.</p>
       </div>
       <div className="flex items-center gap-1">
         <div className="flex items-center gap-1.5">
-          <button id="ai-search-preview-btn" aria-label="AI Search & Preview" onClick={() => aiBanner.onOpenAiTab('search')} disabled={!isVoiceConnected} className="ai-search-preview-btn" title="Describe a vibe to search & preview AI song suggestions">
-            <Sparkles size={13} className="text-primary" /><span>AI Search</span>
+          <button id="ai-search-preview-btn" aria-label="AI Search & Preview" onClick={() => aiBanner.onOpenAiTab('search')} disabled={!isVoiceConnected} className="ai-search-preview-btn" title={tips.search}>
+            <Sparkles size={13} className="ai-search-sparkle text-primary" /><span>AI Search</span>
           </button>
           <div className="ai-outside-control">
-            <button id="ai-auto-toggle-outside" role="switch" aria-checked={aiBanner.aiAutoEnabled} onClick={aiBanner.onToggleAutoQueue} disabled={!isVoiceConnected || !summoned} className={`ai-outside-switch ${aiBanner.aiAutoEnabled ? 'is-active' : ''}`} title={autoFillTitle}>
+            <button id="ai-auto-toggle-outside" role="switch" aria-checked={aiBanner.aiAutoEnabled} onClick={aiBanner.onToggleAutoQueue} disabled={!isVoiceConnected || !summoned} className={`ai-outside-switch ${aiBanner.aiAutoEnabled ? 'is-active' : ''}`} title={tips.autoFill}>
               <Radio size={12} className={aiBanner.aiAutoEnabled ? 'text-primary' : ''} />
               <span className="ai-outside-label">Auto-fill</span>
-              <span className={`ai-outside-indicator ${aiBanner.aiAutoEnabled ? 'on' : 'off'}`}>{aiBanner.aiAutoEnabled ? 'ON' : 'OFF'}</span>
+              <span className={`ai-outside-indicator ${aiBanner.aiAutoEnabled ? 'on' : 'off'}`}>{autoIndicator}</span>
             </button>
-            <button
-              id="ai-autoqueue-btn"
-              aria-label="AI Auto-Queue"
-              onClick={() => aiBanner.onOpenAiTab('autoqueue')}
-              disabled={!isVoiceConnected}
-              className={`ai-outside-settings-btn ${aiBanner.aiConfig?.enabled ? 'text-primary' : ''}`}
-              title={aiBanner.aiConfig?.prompt ? `Current Auto-fill vibe: "${aiBanner.aiConfig.prompt}" (Click to edit rules)` : 'Auto-fill Rules & Settings'}
-            >
+            <button id="ai-autoqueue-btn" aria-label="AI Auto-Queue" onClick={() => aiBanner.onOpenAiTab('autoqueue')} disabled={!isVoiceConnected} className={`ai-outside-settings-btn ${aiBanner.aiConfig?.enabled ? 'text-primary' : ''}`} title={tips.settings}>
               <Settings2 size={13} />
             </button>
           </div>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button aria-label="Panel options" className="queue-options-btn"><MoreHorizontal size={18} /></button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {activeTab === 'queue' ? (
-              <DropdownMenuItem onClick={onClearQueue}><Trash2 />Clear queue</DropdownMenuItem>
-            ) : (
-              <>
-                <DropdownMenuItem onClick={onRefreshLyrics}><RefreshCw />Refresh lyrics</DropdownMenuItem>
-                {userOffset !== 0 && <DropdownMenuItem onClick={onResetOffset}>Reset sync offset</DropdownMenuItem>}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <QueuePanelOptionsMenu
+          activeTab={activeTab}
+          isVoiceConnected={isVoiceConnected}
+          userOffset={userOffset}
+          menuTitle={tips.menu}
+          onClearQueue={onClearQueue}
+          onRefreshLyrics={onRefreshLyrics}
+          onResetOffset={onResetOffset}
+        />
       </div>
     </div>
   )
@@ -314,6 +373,8 @@ function AutoQueueVibeBanner({ aiBanner }: { aiBanner: AiBannerState }) {
 function QueueTrackListViewInner({
   queueData,
   user,
+  readOnly,
+  isChristmas,
   onTogglePlay,
   onSkipTo,
   onRemove,
@@ -321,6 +382,8 @@ function QueueTrackListViewInner({
 }: {
   queueData: QueueListSnapshot
   user: DiscordUser | null
+  readOnly: boolean
+  isChristmas: boolean
   onTogglePlay: () => void
   onSkipTo: (index: number, queueId?: string) => void
   onRemove: (index: number, queueId?: string) => void
@@ -344,13 +407,20 @@ function QueueTrackListViewInner({
               playing={queueData.playing}
               stopped={queueData.stopped}
               user={user}
+              readOnly={readOnly}
               onTogglePlay={onTogglePlay}
               onSkipTo={onSkipTo}
               onRemove={onRemove}
             />
           )
         })}
-        {!queueData.queue.length && <div className="empty-queue"><ListMusic size={30} /><h3>A little quiet in here.</h3><p>No tracks in the queue.</p></div>}
+        {!queueData.queue.length && (
+          <div className="empty-queue">
+            {isChristmas ? <SnowmanEmptyQueue /> : <ListMusic size={30} />}
+            <h3>A little quiet in here.</h3>
+            <p>No tracks in the queue.</p>
+          </div>
+        )}
       </div>
       {queueData.totalPages > 1 && (
         <div className="queue-pagination">
@@ -370,6 +440,7 @@ export function QueueAndLyricsPanel({
   user,
   activeTab,
   isVoiceConnected,
+  isChristmas,
   summoned,
   queueData,
   addTrack,
@@ -378,7 +449,9 @@ export function QueueAndLyricsPanel({
   actions,
 }: QueueAndLyricsPanelProps) {
   return (
-    <section ref={queuePanelRef} className="queue-panel glass-surface" aria-label="Track queue and lyrics">
+    <section ref={queuePanelRef} className="queue-panel glass-surface relative" aria-label="Track queue and lyrics">
+      {isChristmas && <SnowCap drips={['18%', '76%']} />}
+      {isChristmas && <SnowmanCorner />}
       <QueuePanelHeading
         queueLength={queueData.queue.length}
         activeTab={activeTab}
@@ -392,11 +465,13 @@ export function QueueAndLyricsPanel({
       />
       <QueuePanelTabBar activeTab={activeTab} queueData={queueData} lyricsState={lyricsState} onTabChange={actions.onTabChange} />
       <AutoQueueVibeBanner aiBanner={aiBanner} />
-      {activeTab === 'queue' && <AddTrackBar addTrack={addTrack} />}
+      {activeTab === 'queue' && <AddTrackBar addTrack={addTrack} isVoiceConnected={isVoiceConnected} />}
       {activeTab === 'queue' ? (
         <QueueTrackListView
           queueData={queueData}
           user={user}
+          readOnly={!isVoiceConnected}
+          isChristmas={isChristmas}
           onTogglePlay={actions.onTogglePlay}
           onSkipTo={actions.onSkipTo}
           onRemove={actions.onRemove}
@@ -411,6 +486,7 @@ export function QueueAndLyricsPanel({
           userOffset={lyricsState.userOffset}
           effectiveTime={lyricsState.effectiveTime}
           activeLineIndex={lyricsState.activeLineIndex}
+          readOnly={!isVoiceConnected}
           activeLineRef={lyricsState.activeLineRef}
           lyricsContainerRef={lyricsState.lyricsContainerRef}
           onScroll={lyricsState.onLyricsScroll}

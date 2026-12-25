@@ -14,6 +14,7 @@ interface QueueTrackRowProps {
   playing: boolean
   stopped: boolean
   user: DiscordUser | null
+  readOnly?: boolean
   onTogglePlay: () => void
   onSkipTo: (index: number, queueId?: string) => void
   onRemove: (index: number, queueId?: string) => void
@@ -24,12 +25,14 @@ function QueueRowArtwork({
   trackStatus,
   isCurrent,
   playing,
+  readOnly,
   onPlayClick,
 }: {
   track: Track
   trackStatus: QueueSongStatus
   isCurrent: boolean
   playing: boolean
+  readOnly: boolean
   onPlayClick: () => void
 }) {
   if (trackStatus === 'pending' || trackStatus === 'loading') {
@@ -60,7 +63,7 @@ function QueueRowArtwork({
           }
         }}
       />
-      {trackStatus !== 'error' && (
+      {!readOnly && trackStatus !== 'error' && (
         <Button variant="ghost" size="icon" aria-label={playLabel} className="queue-play" onClick={onPlayClick}>
           {isCurrent && playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         </Button>
@@ -95,7 +98,7 @@ function QueueRowBadge({
   }
   if (trackStatus === 'loading') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-300 shrink-0 animate-pulse">
+      <span className="resolving-pill-badge inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-300 shrink-0 animate-pulse">
         Resolving...
       </span>
     )
@@ -110,6 +113,29 @@ function QueueRowBadge({
   return null
 }
 
+function resolveRowMeta(track: Track, isCurrent: boolean, playing: boolean, stopped: boolean) {
+  const index = track.originalIndex ?? 0
+  const trackStatus: QueueSongStatus = track.status ?? (track.error ? 'error' : 'ready')
+  const isResolving = trackStatus === 'pending' || trackStatus === 'loading'
+  const showEqualizer = isCurrent && playing && !stopped
+  const rowClasses = [
+    'queue-row',
+    isCurrent ? 'is-current' : '',
+    track.error ? 'border border-red-500/35 bg-red-500/5' : '',
+    isResolving ? 'opacity-85' : '',
+  ].filter(Boolean).join(' ')
+  return {
+    index,
+    trackStatus,
+    isResolving,
+    showEqualizer,
+    rowClasses,
+    artistText: trackStatus === 'loading' ? 'Fetching track info…' : track.artist,
+    durationText: isResolving ? '—' : formatTime(track.duration),
+    removeLabel: isResolving ? `Cancel ${track.title}` : `Remove ${track.title}`,
+  }
+}
+
 export const QueueTrackRow = memo(function QueueTrackRow({
   track,
   isCurrent,
@@ -117,31 +143,33 @@ export const QueueTrackRow = memo(function QueueTrackRow({
   playing,
   stopped,
   user,
+  readOnly = false,
   onTogglePlay,
   onSkipTo,
   onRemove,
 }: QueueTrackRowProps) {
-  const index = track.originalIndex ?? 0
-  const trackStatus: QueueSongStatus = track.status ?? (track.error ? 'error' : 'ready')
-  const isResolving = trackStatus === 'pending' || trackStatus === 'loading'
-  const showEqualizer = isCurrent && playing && !stopped
+  const meta = resolveRowMeta(track, isCurrent, playing, stopped)
+  const onArtPlay = readOnly
+    ? () => {}
+    : () => (isCurrent ? onTogglePlay() : onSkipTo(meta.index, track.queueId))
 
   return (
-    <div className={`queue-row ${isCurrent ? 'is-current' : ''} ${track.error ? 'border border-red-500/35 bg-red-500/5' : ''} ${isResolving ? 'opacity-85' : ''}`}>
+    <div className={meta.rowClasses}>
       <span className={`track-number ${isCurrent ? 'text-primary font-semibold flex items-center justify-center' : ''}`}>
-        {showEqualizer ? (
+        {meta.showEqualizer ? (
           <span className="equalizer is-playing" aria-label="Now playing"><i /><i /><i /></span>
         ) : (
-          String(index + 1).padStart(2, '0')
+          String(meta.index + 1).padStart(2, '0')
         )}
       </span>
 
       <QueueRowArtwork
         track={track}
-        trackStatus={trackStatus}
+        trackStatus={meta.trackStatus}
         isCurrent={isCurrent}
         playing={playing}
-        onPlayClick={() => (isCurrent ? onTogglePlay() : onSkipTo(index, track.queueId))}
+        readOnly={readOnly}
+        onPlayClick={onArtPlay}
       />
 
       <div className="queue-track-info">
@@ -149,7 +177,7 @@ export const QueueTrackRow = memo(function QueueTrackRow({
           <MarqueeText text={track.title} className="w-full min-w-0" active={isCurrent || undefined} hoverOnly={!isCurrent} />
         </h3>
         <MarqueeText
-          text={trackStatus === 'loading' ? 'Fetching track info…' : track.artist}
+          text={meta.artistText}
           className="min-w-0 text-[11px] text-muted-foreground mt-0.5"
           active={isCurrent || undefined}
           hoverOnly={!isCurrent}
@@ -174,15 +202,13 @@ export const QueueTrackRow = memo(function QueueTrackRow({
         )}
       </div>
 
-      <QueueRowBadge trackStatus={trackStatus} isCurrent={isCurrent} status={status} playing={playing} hasError={Boolean(track.error)} />
-      <span className="track-duration">{isResolving ? '—' : formatTime(track.duration)}</span>
-      <IconControl
-        label={isResolving ? `Cancel ${track.title}` : `Remove ${track.title}`}
-        onClick={() => onRemove(index, track.queueId)}
-        className="remove-track"
-      >
-        <X size={15} />
-      </IconControl>
+      <QueueRowBadge trackStatus={meta.trackStatus} isCurrent={isCurrent} status={status} playing={playing} hasError={Boolean(track.error)} />
+      <span className="track-duration">{meta.durationText}</span>
+      {!readOnly && (
+        <IconControl label={meta.removeLabel} onClick={() => onRemove(meta.index, track.queueId)} className="remove-track">
+          <X size={15} />
+        </IconControl>
+      )}
     </div>
   )
 })

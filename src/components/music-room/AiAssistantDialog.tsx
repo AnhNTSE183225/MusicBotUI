@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
+import { SnowCap } from '@/components/themes/ChristmasDecorations'
 import { formatTime } from '@/types/music'
 import type { useAiAssistant } from '@/hooks/useAiAssistant'
 
@@ -278,10 +279,11 @@ function AiKeyPoolTab({ ai }: { ai: AiController }) {
 export interface AiAssistantDialogProps {
   ai: AiController
   isVoiceConnected: boolean
+  isChristmas?: boolean
   summoned: boolean
 }
 
-export function AiAssistantDialog({ ai, isVoiceConnected, summoned }: AiAssistantDialogProps) {
+export function AiAssistantDialog({ ai, isVoiceConnected, isChristmas = false, summoned }: AiAssistantDialogProps) {
   const description = ai.aiPanelTab === 'search'
     ? 'Describe a vibe to preview and curate songs. Nothing is queued automatically.'
     : ai.aiPanelTab === 'autoqueue'
@@ -291,6 +293,7 @@ export function AiAssistantDialog({ ai, isVoiceConnected, summoned }: AiAssistan
   return (
     <Dialog open={ai.aiPanelOpen} onOpenChange={(open) => { if (!open) ai.closePanel() }}>
       <DialogContent className="ai-panel glass-surface" aria-labelledby="ai-panel-title">
+        {isChristmas && <SnowCap variant="modal" />}
         <DialogHeader>
           <DialogTitle id="ai-panel-title" className="ai-panel-title"><Sparkles size={18} className="text-primary" />AI Music Assistant</DialogTitle>
           <DialogDescription className="ai-panel-desc">{description}</DialogDescription>

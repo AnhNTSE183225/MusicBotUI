@@ -6,6 +6,7 @@ import {
   type PlaybackStatus,
   type QueueSong,
   type QueueStateResponse,
+  type VoiceListener,
 } from '@/lib/api'
 import {
   EMPTY_VOTES,
@@ -32,6 +33,9 @@ interface ParsedSsePlayback {
   volume?: number
   loop?: boolean
   botConnected?: boolean
+  botChannelName?: string | null
+  listenerCount?: number
+  listeners?: VoiceListener[]
 }
 
 interface ParsedSseQueueAndAi {
@@ -76,6 +80,29 @@ function extractVotes(state: SsePayload): Partial<VoteCounts> {
   }
 }
 
+function extractListenerSnapshot(state: SsePayload) {
+  return {
+    botConnected: state.bot_connected !== undefined ? Boolean(state.bot_connected) : undefined,
+    botChannelName: state.bot_channel_name !== undefined ? state.bot_channel_name : undefined,
+    listenerCount: typeof state.listener_count === 'number' ? state.listener_count : undefined,
+    listeners: Array.isArray(state.listeners) ? state.listeners : undefined,
+  }
+}
+
+function extractCurrentTrackSnapshot(state: SsePayload, isTrackActive: boolean): { current: Track | null; position: number } {
+  if (!state.current || !isTrackActive) return { current: null, position: 0 }
+  const current = mapSongToTrack(state.current, state.current.queue_id || 'current')
+  const rawPos = typeof state.position === 'number' ? state.position : 0
+  const dur = state.current.duration || 0
+  return { current, position: dur > 0 ? Math.min(rawPos, dur) : rawPos }
+}
+
+function extractPlaybackError(state: SsePayload): string | null {
+  return typeof state.playback_error === 'string' && state.playback_error.trim()
+    ? state.playback_error.trim()
+    : null
+}
+
 function parseSseSnapshot(rawJson: string): ParsedSseState | null {
   const parsed: unknown = JSON.parse(rawJson)
   if (typeof parsed !== 'object' || parsed === null) return null
@@ -83,23 +110,10 @@ function parseSseSnapshot(rawJson: string): ParsedSseState | null {
   const status = resolveStatusFromSse(state)
   const isPlaying = status === 'playing'
   const isTrackActive = isPlaying || status === 'paused' || status === 'loading'
-
-  let current: Track | null = null
-  let position = 0
-  if (state.current && isTrackActive) {
-    current = mapSongToTrack(state.current, state.current.queue_id || 'current')
-    const rawPos = typeof state.position === 'number' ? state.position : 0
-    const dur = state.current.duration || 0
-    position = dur > 0 ? Math.min(rawPos, dur) : rawPos
-  }
-
+  const { current, position } = extractCurrentTrackSnapshot(state, isTrackActive)
   const queue: Track[] = Array.isArray(state.queue)
     ? state.queue.map((q: QueueSong, i: number) => mapSongToTrack(q, q.queue_id || `q-${i}`, i))
     : []
-
-  const playbackError = typeof state.playback_error === 'string' && state.playback_error.trim()
-    ? state.playback_error.trim()
-    : null
 
   return {
     status,
@@ -109,14 +123,14 @@ function parseSseSnapshot(rawJson: string): ParsedSseState | null {
     position,
     volume: state.volume !== undefined ? normalizeSseVolume(state.volume) : undefined,
     loop: state.loop !== undefined ? Boolean(state.loop) : undefined,
-    botConnected: state.bot_connected !== undefined ? Boolean(state.bot_connected) : undefined,
+    ...extractListenerSnapshot(state),
     aiAutoEnabled: state.ai_auto_enabled !== undefined ? Boolean(state.ai_auto_enabled) : undefined,
     aiPrompt: state.ai_prompt,
     aiSetByName: state.ai_set_by_name,
     aiSetByAvatar: state.ai_set_by_avatar,
     votes: extractVotes(state),
     queueIndex: state.queue_index,
-    playbackError,
+    playbackError: extractPlaybackError(state),
     queue,
   }
 }
@@ -188,6 +202,17 @@ function sameVotes(a: VoteCounts, next: Partial<VoteCounts>): boolean {
   return true
 }
 
+function sameListeners(a: VoiceListener[], b: VoiceListener[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i]?.id !== b[i]?.id || a[i]?.name !== b[i]?.name || a[i]?.avatar !== b[i]?.avatar) {
+      return false
+    }
+  }
+  return true
+}
+
 export type PositionListener = (pos: number) => void
 
 export function useQueueStream({
@@ -207,6 +232,9 @@ export function useQueueStream({
   const [position, setPosition] = useState(0)
   const [votes, setVotes] = useState<VoteCounts>(EMPTY_VOTES)
   const [queueIndex, setQueueIndex] = useState(-1)
+  const [botChannelName, setBotChannelName] = useState<string | null>(null)
+  const [listenerCount, setListenerCount] = useState(0)
+  const [listeners, setListeners] = useState<VoiceListener[]>([])
   const [serverPlaybackError, setServerPlaybackError] = useState<string | null>(null)
   const [dismissedServerError, setDismissedServerError] = useState<string | null>(null)
   const syncRef = useRef<{ basePos: number; syncTime: number; duration: number; active: boolean }>({
@@ -297,6 +325,11 @@ export function useQueueStream({
       if (snap.volume !== undefined) setVolume(snap.volume)
       if (snap.loop !== undefined) setLoop(snap.loop)
       if (snap.botConnected !== undefined) callbacksRef.current.onBotConnectedChange(snap.botConnected)
+      if (snap.botChannelName !== undefined) setBotChannelName(snap.botChannelName)
+      if (snap.listenerCount !== undefined) setListenerCount(snap.listenerCount)
+      if (snap.listeners !== undefined) {
+        setListeners((prev) => (sameListeners(prev, snap.listeners!) ? prev : snap.listeners!))
+      }
       if (snap.aiAutoEnabled !== undefined) {
         callbacksRef.current.onAiAutoStateChange(snap.aiAutoEnabled, snap.aiPrompt, snap.aiSetByName, snap.aiSetByAvatar)
       }
@@ -381,6 +414,9 @@ export function useQueueStream({
     subscribePosition,
     votes,
     queueIndex,
+    botChannelName,
+    listenerCount,
+    listeners,
     serverPlaybackError,
     dismissedServerError,
     setDismissedServerError,

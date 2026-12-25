@@ -7,7 +7,6 @@ import {
   Pause,
   Play,
   Repeat2,
-  SkipBack,
   SkipForward,
   Volume2,
   VolumeX,
@@ -23,6 +22,7 @@ import {
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
+import { SnowCap, WrappedRecordArt } from '@/components/themes/ChristmasDecorations'
 import type { DiscordUser, PlaybackStatus } from '@/lib/api'
 import { formatTime, type Track, type VoteCounts } from '@/types/music'
 
@@ -30,6 +30,8 @@ export interface PlayerRoomInfo {
   user: DiscordUser | null
   guildName: string
   isGuildAdmin: boolean
+  isVoiceConnected: boolean
+  isChristmas: boolean
   activeTab: 'queue' | 'lyrics'
 }
 
@@ -127,39 +129,92 @@ function PlayerProgressBar({
   )
 }
 
+function PlayVoteBadge({
+  isVoiceConnected,
+  showVotes,
+  count,
+  required,
+}: {
+  isVoiceConnected: boolean
+  showVotes: boolean
+  count: number
+  required: number
+}) {
+  if (!isVoiceConnected) {
+    return <span className="player-lock-badge" aria-hidden="true"><Lock size={11} /></span>
+  }
+  if (!showVotes) return null
+  return <span className="vote-pill-badge">{count}/{required}</span>
+}
+
 function PlayerControlsBar({
   playback,
   activeTab,
+  isVoiceConnected,
   actions,
 }: {
   playback: PlayerPlaybackState
   activeTab: 'queue' | 'lyrics'
+  isVoiceConnected: boolean
   actions: PlayerActions
 }) {
   const playVoteCount = playback.playing ? playback.votes.pause : playback.votes.resume
   const playVoteReq = (playback.playing ? playback.votes.pauseRequired : playback.votes.resumeRequired) || 1
+  const lockTip = !isVoiceConnected ? 'Join voice to control' : undefined
+  const showPlayVotes = !playback.stopped || playVoteCount > 0
+  const showSkipVotes = isVoiceConnected && (!playback.stopped || playback.votes.skip > 0)
+
   return (
-    <div className="playback-controls">
-      <IconControl label={playback.loop ? 'Disable loop' : 'Loop track'} active={playback.loop} onClick={actions.onLoop}><Repeat2 /></IconControl>
-      <IconControl label="Previous track" disabled><SkipBack className="fill-current opacity-50" /></IconControl>
+    <div className="playback-controls" title={lockTip}>
+      <IconControl
+        label={!isVoiceConnected ? 'Join voice to control' : playback.loop ? 'Disable loop' : 'Loop track'}
+        active={playback.loop}
+        disabled={!isVoiceConnected}
+        onClick={actions.onLoop}
+      >
+        <Repeat2 />
+      </IconControl>
       <div className="relative">
-        <Button size="icon" className="play-button mx-2" aria-label={playback.playing ? 'Pause playback' : 'Play playback'} onClick={actions.onTogglePlay}>
+        <Button
+          size="icon"
+          className="play-button mx-2"
+          disabled={!isVoiceConnected}
+          aria-label={!isVoiceConnected ? 'Join voice to control playback' : playback.playing ? 'Pause playback' : 'Play playback'}
+          title={lockTip}
+          onClick={actions.onTogglePlay}
+        >
           {playback.playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         </Button>
-        <span className="absolute -top-1 -right-0 text-[11px] font-medium bg-black/60 text-white px-1.5 py-[1px] rounded pointer-events-none border border-white/10">
-          {playVoteCount}/{playVoteReq}
-        </span>
+        <PlayVoteBadge
+          isVoiceConnected={isVoiceConnected}
+          showVotes={showPlayVotes}
+          count={playVoteCount}
+          required={playVoteReq}
+        />
       </div>
       <div className="relative">
-        <IconControl label="Skip track" onClick={actions.onSkip}><SkipForward className="fill-current" /></IconControl>
-        <span className="absolute -top-2 -right-3 text-[11px] font-medium bg-black/60 text-white px-1.5 py-[1px] rounded pointer-events-none border border-white/10">
-          {playback.votes.skip}/{playback.votes.skipRequired || 1}
-        </span>
+        <IconControl label={!isVoiceConnected ? 'Join voice to control' : 'Skip track'} disabled={!isVoiceConnected} onClick={actions.onSkip}>
+          <SkipForward className="fill-current" />
+        </IconControl>
+        {showSkipVotes && (
+          <span className="vote-pill-badge is-skip">
+            {playback.votes.skip}/{playback.votes.skipRequired || 1}
+          </span>
+        )}
       </div>
       <IconControl label={activeTab === 'lyrics' ? 'View queue' : 'View lyrics'} active={activeTab === 'lyrics'} onClick={actions.onToggleLyrics}><AudioLines /></IconControl>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="More playback options"><MoreHorizontal /></Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground"
+            disabled={!isVoiceConnected}
+            title={lockTip}
+            aria-label={!isVoiceConnected ? 'Join voice to control' : 'More playback options'}
+          >
+            <MoreHorizontal />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem onClick={actions.onShowTrackDetails}>Track details</DropdownMenuItem>
@@ -172,21 +227,32 @@ function PlayerControlsBar({
 function PlayerVolumeBar({
   volume,
   isGuildAdmin,
+  isVoiceConnected,
   onVolumeChange,
 }: {
   volume: number
   isGuildAdmin: boolean
+  isVoiceConnected: boolean
   onVolumeChange: (val: number) => void
 }) {
-  const buttonLabel = !isGuildAdmin ? 'Master volume (Admin only)' : (volume ? 'Mute volume' : 'Unmute volume')
-  const sliderLabel = isGuildAdmin ? 'Master volume' : 'Master volume (Admin only)'
+  const canEdit = isVoiceConnected && isGuildAdmin
+  const buttonLabel = !isVoiceConnected
+    ? 'Join voice to control'
+    : !isGuildAdmin
+      ? 'Master volume (Admin only)'
+      : (volume ? 'Mute volume' : 'Unmute volume')
+  const sliderLabel = !isVoiceConnected
+    ? 'Join voice to control'
+    : isGuildAdmin
+      ? 'Master volume'
+      : 'Master volume (Admin only)'
   return (
-    <div className={`volume-controls${!isGuildAdmin ? ' opacity-75' : ''}`} title={sliderLabel}>
-      <IconControl label={buttonLabel} disabled={!isGuildAdmin} onClick={() => onVolumeChange(volume ? 0 : 75)}>
+    <div className={`volume-controls${!canEdit ? ' opacity-70' : ''}`} title={sliderLabel}>
+      <IconControl label={buttonLabel} disabled={!canEdit} onClick={() => onVolumeChange(volume ? 0 : 75)}>
         {volume ? <Volume2 /> : <VolumeX />}
       </IconControl>
-      <Slider aria-label={sliderLabel} value={[volume]} disabled={!isGuildAdmin} onValueChange={(value) => onVolumeChange(value[0] ?? 0)} max={100} step={1} />
-      {!isGuildAdmin && <Lock size={12} className="text-muted-foreground shrink-0" aria-hidden="true" />}
+      <Slider aria-label={sliderLabel} value={[volume]} disabled={!canEdit} onValueChange={(value) => onVolumeChange(value[0] ?? 0)} max={100} step={1} />
+      {!canEdit && <Lock size={12} className="text-muted-foreground shrink-0" aria-hidden="true" />}
       <span className="volume-value">{volume}%</span>
     </div>
   )
@@ -203,51 +269,68 @@ export const PlayerPanel = memo(function PlayerPanel({ displayCurrent, room, pla
         : 'PAUSED'
 
   return (
-    <section className="player-panel glass-surface" aria-label="Music player">
+    <section className="player-panel glass-surface relative" aria-label="Music player">
+      {room.isChristmas && <SnowCap drips={['40%', '80%']} />}
       <div className="section-topline">
         <div className="section-label">
           <span className={`equalizer ${playback.playing && !playback.stopped ? 'is-playing' : ''}`}><i /><i /><i /><i /></span>
           {statusLabel}
         </div>
-        <span className="source-tag"><span className="source-dot" /> Stream</span>
+        <span className="source-tag"><span className={`source-dot${playback.playing && !playback.stopped ? ' is-live' : ''}`} /> Stream</span>
       </div>
 
-      <div className="artwork-stage">
-        <img
-          key={displayCurrent.id}
-          className="album-art"
-          src={optimizeThumbnailUrl(displayCurrent.image)}
-          alt={`${displayCurrent.title} album artwork`}
-          width={1024}
-          height={1024}
-          onError={(e) => {
-            const target = e.currentTarget
-            if (target.src.includes('/maxresdefault.jpg')) {
-              target.src = target.src.replace('/maxresdefault.jpg', '/mqdefault.jpg')
-            }
-          }}
-        />
-        <span className="album-caption">{displayCurrent.album}</span>
-      </div>
+      <div className="player-body">
+        <div className="artwork-stage">
+          {playback.stopped && room.isChristmas ? (
+            <WrappedRecordArt />
+          ) : (
+            <>
+              <img
+                key={displayCurrent.id}
+                className="album-art"
+                src={optimizeThumbnailUrl(displayCurrent.image)}
+                alt={`${displayCurrent.title} album artwork`}
+                width={1024}
+                height={1024}
+                onError={(e) => {
+                  const target = e.currentTarget
+                  if (target.src.includes('/maxresdefault.jpg')) {
+                    target.src = target.src.replace('/maxresdefault.jpg', '/mqdefault.jpg')
+                  }
+                }}
+              />
+              {displayCurrent.album ? <span className="album-caption">{displayCurrent.album}</span> : null}
+            </>
+          )}
+        </div>
 
-      <div className="track-details">
-        <div className="min-w-0 w-full">
-          <h2><MarqueeText text={displayCurrent.title} active={!playback.stopped} /></h2>
-          <div className="track-artist"><MarqueeText text={displayCurrent.artist} active={!playback.stopped} /></div>
+        <div className="player-meta-col">
+          <div className="track-details">
+            <div className="min-w-0 w-full">
+              <h2><MarqueeText text={displayCurrent.title} active={!playback.stopped} /></h2>
+              <div className="track-artist"><MarqueeText text={displayCurrent.artist} active={!playback.stopped} /></div>
+            </div>
+          </div>
+
+          <PlayerTrackContext track={displayCurrent} user={room.user} />
+          <PlayerProgressBar
+            duration={displayCurrent.duration}
+            position={playback.position}
+            playing={playback.playing}
+            stopped={playback.stopped}
+            getExactPosition={playback.getExactPosition}
+            subscribePosition={playback.subscribePosition}
+          />
+          <PlayerControlsBar playback={playback} activeTab={room.activeTab} isVoiceConnected={room.isVoiceConnected} actions={actions} />
+          <PlayerVolumeBar volume={playback.volume} isGuildAdmin={room.isGuildAdmin} isVoiceConnected={room.isVoiceConnected} onVolumeChange={actions.onVolumeChange} />
+          {!room.isVoiceConnected && (
+            <span className="listen-in-hint-chip">
+              <Lock size={11} aria-hidden="true" />
+              Join voice to control
+            </span>
+          )}
         </div>
       </div>
-
-      <PlayerTrackContext track={displayCurrent} user={room.user} />
-      <PlayerProgressBar
-        duration={displayCurrent.duration}
-        position={playback.position}
-        playing={playback.playing}
-        stopped={playback.stopped}
-        getExactPosition={playback.getExactPosition}
-        subscribePosition={playback.subscribePosition}
-      />
-      <PlayerControlsBar playback={playback} activeTab={room.activeTab} actions={actions} />
-      <PlayerVolumeBar volume={playback.volume} isGuildAdmin={room.isGuildAdmin} onVolumeChange={actions.onVolumeChange} />
 
       <div className="player-footer">
         <Headphones size={14} />

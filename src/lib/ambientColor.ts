@@ -108,6 +108,10 @@ export function sampleAmbientPalette(
   }
 }
 
-export function buildAmbientGradient(palette: AmbientPalette): string {
+export function buildAmbientGradient(palette: AmbientPalette, isChristmas = true): string {
+  if (isChristmas) {
+    // Keep the room reading as "Evergreen night" first, with album art blended subtly as a tint
+    return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 18%, rgb(20, 62, 46)), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 14%, rgb(13, 38, 30)), transparent 70%)`
+  }
   return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 38%, transparent), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 32%, transparent), transparent 70%)`
 }

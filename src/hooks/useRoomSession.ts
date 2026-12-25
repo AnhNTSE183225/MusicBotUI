@@ -108,7 +108,9 @@ export function useRoomSession() {
 
   useEffect(() => {
     if (!user) return
-    const intervalTime = guilds.length > 0 && currentGuildId ? 12000 : 4000
+    const isConnected = Boolean(guilds.find((g) => g.id === currentGuildId)?.channel_id || guilds.some((g) => Boolean(g.channel_id)))
+    // Poll faster (~5s) while in listen-in mode so joining voice auto-unlocks smoothly without reload
+    const intervalTime = !currentGuildId ? 4000 : isConnected ? 12000 : 5000
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return
       void refreshVoiceStatus()
@@ -119,11 +121,13 @@ export function useRoomSession() {
       clearInterval(interval)
       window.removeEventListener('focus', handleFocus)
     }
-  }, [user, guilds.length, currentGuildId, refreshVoiceStatus])
+  }, [user, guilds, currentGuildId, refreshVoiceStatus])
 
   const currentGuild = useMemo(() => guilds.find((g) => g.id === currentGuildId) || guilds[0], [guilds, currentGuildId])
   const userVoiceGuild = useMemo(() => guilds.find((g) => Boolean(g.channel_id)), [guilds])
   const isVoiceConnected = Boolean(user && (currentGuild?.channel_id || userVoiceGuild))
+  const isSignedOut = isAuthLoaded && !user
+  const isListenIn = Boolean(isAuthLoaded && user && !isVoiceConnected)
 
   return {
     user,
@@ -133,9 +137,13 @@ export function useRoomSession() {
     currentGuild,
     currentGuildName: currentGuild?.name || 'The Listening Room',
     currentVoiceChannelName: currentGuild?.channel_name || 'voice',
+    currentBotChannelName: currentGuild?.bot_channel_name || null,
+    currentListenerCount: currentGuild?.listener_count || 0,
     isGuildAdmin: Boolean(currentGuild?.is_admin),
     isVoiceConnected,
-    isLocked: !isAuthLoaded || !user || !isVoiceConnected,
+    isSignedOut,
+    isListenIn,
+    isLocked: !isAuthLoaded || !user,
     isCheckingVoice,
     summoned,
     setSummoned,
