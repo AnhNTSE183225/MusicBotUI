@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
-export type ThemeId = 'christmas' | 'emerald'
+export type ThemeId = 'christmas' | 'inferno' | 'emerald'
 
 export interface ThemeMeta {
   id: ThemeId
@@ -9,11 +9,12 @@ export interface ThemeMeta {
 }
 
 export const THEMES: readonly ThemeMeta[] = [
+  { id: 'inferno', label: 'Inferno', seasonal: true },
   { id: 'christmas', label: 'Christmas', seasonal: true },
   { id: 'emerald', label: 'Classic', seasonal: false },
 ]
 
-export const DEFAULT_THEME: ThemeId = 'christmas'
+export const DEFAULT_THEME: ThemeId = 'inferno'
 export const THEME_STORAGE_KEY = 'musicbot_theme'
 
 const listeners = new Set<() => void>()
@@ -32,15 +33,32 @@ export function getStoredTheme(): ThemeId {
   }
 }
 
+function getThemeAssetDir(theme: ThemeId): string {
+  switch (theme) {
+    case 'christmas':
+      return '/themes/christmas'
+    case 'inferno':
+      return '/themes/inferno'
+    case 'emerald':
+      return ''
+  }
+}
+
 export function applyThemeToDocument(theme: ThemeId) {
   if (typeof document === 'undefined') return
-  document.documentElement.dataset.theme = theme
-  const svgHref = theme === 'christmas' ? '/themes/christmas/favicon.svg' : '/favicon.svg'
-  const icoHref = theme === 'christmas' ? '/themes/christmas/favicon.ico' : '/favicon.ico'
+  document.documentElement.dataset['theme'] = theme
+  const themeDir = getThemeAssetDir(theme)
+  const svgHref = `${themeDir}/favicon.svg`
+  const icoHref = `${themeDir}/favicon.ico`
   const svgLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   const icoLink = document.querySelector<HTMLLinkElement>('link[rel="alternate icon"]')
   if (svgLink && svgLink.getAttribute('href') !== svgHref) svgLink.setAttribute('href', svgHref)
   if (icoLink && icoLink.getAttribute('href') !== icoHref) icoLink.setAttribute('href', icoHref)
+  if (themeDir) {
+    const appleHref = `${themeDir}/apple-touch-icon.png`
+    const appleLink = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+    if (appleLink && appleLink.getAttribute('href') !== appleHref) appleLink.setAttribute('href', appleHref)
+  }
 }
 
 function subscribeTheme(onStoreChange: () => void) {
@@ -84,6 +102,7 @@ export function useTheme() {
     theme,
     setTheme,
     isChristmas: theme === 'christmas',
+    isInferno: theme === 'inferno',
     themeMeta: meta,
     themes: THEMES,
   }

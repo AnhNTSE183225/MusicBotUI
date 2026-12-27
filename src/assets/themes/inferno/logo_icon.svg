@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="infEq" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#D9260E" />
+      <stop offset="0.48" stop-color="#FF5A1F" />
+      <stop offset="0.82" stop-color="#FFB23E" />
+      <stop offset="1" stop-color="#FFF2BD" />
+    </linearGradient>
+    <linearGradient id="infPocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B140F" />
+      <stop offset="0.45" stop-color="#1C0C09" />
+      <stop offset="1" stop-color="#110705" />
+    </linearGradient>
+    <linearGradient id="infRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8A1C0A" />
+      <stop offset="0.5" stop-color="#FF5A1F" />
+      <stop offset="1" stop-color="#8A1C0A" />
+    </linearGradient>
+    <linearGradient id="infHorn" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FF4D1F" />
+      <stop offset="1" stop-color="#FFD166" />
+    </linearGradient>
+  </defs>
+  <!-- Floating ember musical notes -->
+  <g transform="translate(78 150) rotate(-16)">
+    <ellipse cx="0" cy="34" rx="13" ry="9.5" transform="rotate(-20 0 34)" fill="#FFB23E" />
+    <rect x="7" y="0" width="6" height="35" rx="3" fill="#FFB23E" />
+    <path d="M13 0 C23 2 30 10 29 22 C27 18 21 10 13 9 Z" fill="#FFB23E" />
+  </g>
+  <g transform="translate(410 138) rotate(14)">
+    <ellipse cx="0" cy="34" rx="13" ry="9.5" transform="rotate(-20 0 34)" fill="#FF6B2B" />
+    <rect x="7" y="0" width="6" height="35" rx="3" fill="#FF6B2B" />
+    <path d="M13 0 C23 2 30 10 29 22 C27 18 21 10 13 9 Z" fill="#FF6B2B" />
+  </g>
+  <!-- Equalizer flame bars -->
+  <rect x="132" y="204" width="26" height="96" rx="13" fill="url(#infEq)" />
+  <rect x="169" y="170" width="26" height="130" rx="13" fill="url(#infEq)" />
+  <rect x="206" y="134" width="26" height="166" rx="13" fill="url(#infEq)" />
+  <rect x="243" y="92" width="26" height="208" rx="13" fill="url(#infEq)" />
+  <rect x="280" y="134" width="26" height="166" rx="13" fill="url(#infEq)" />
+  <rect x="317" y="170" width="26" height="130" rx="13" fill="url(#infEq)" />
+  <rect x="354" y="204" width="26" height="96" rx="13" fill="url(#infEq)" />
+  <!-- Flame crown atop center bar -->
+  <path d="M256 26 C268 48 282 58 279 78 C276 92 267 100 256 102 C245 100 236 92 233 78 C230 58 244 48 256 26 Z" fill="url(#infHorn)" />
+  <path d="M256 54 C263 66 268 74 266 84 C264 91 260 95 256 96 C252 95 248 91 246 84 C244 74 249 66 256 54 Z" fill="#FFF2BD" />
+  <!-- Obsidian forged pocket body -->
+  <path d="M120 238 C190 256 322 256 392 238 L376 384 C372 412 346 432 316 444 L272 459 C262 463 250 463 240 459 L196 444 C166 432 140 412 136 384 Z" fill="url(#infPocket)" stroke="url(#infRim)" stroke-width="5" />
+  <!-- Glowing pocket top lip -->
+  <path d="M122 238 C190 256 322 256 390 238 L388 254 C322 272 190 272 124 254 Z" fill="url(#infRim)" opacity="0.88" />
+  <!-- Molten stitched seam -->
+  <path d="M146 274 C206 288 306 288 366 274 L354 380 C351 402 330 418 306 428 L268 441 C260 444 252 444 244 441 L206 428 C182 418 161 402 158 380 Z" fill="none" stroke="#FF5A1F" stroke-width="5.5" stroke-dasharray="11 9" stroke-linecap="round" />
+  <!-- Forged corner horns -->
+  <path d="M120 238 C100 222 92 200 100 176 C110 194 126 208 144 218 Z" fill="url(#infHorn)" />
+  <path d="M392 238 C412 222 420 200 412 176 C402 194 386 208 368 218 Z" fill="url(#infHorn)" />
+  <!-- Glowing rivets -->
+  <circle cx="160" cy="300" r="10" fill="#FFB23E" stroke="#140705" stroke-width="2.5" />
+  <circle cx="352" cy="300" r="10" fill="#FFB23E" stroke="#140705" stroke-width="2.5" />
+</svg>

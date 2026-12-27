@@ -262,9 +262,12 @@ export function useMusicRoomController() {
   )
   const totalSeconds = useMemo(() => stream.queue.reduce((sum, t) => sum + t.duration, 0), [stream.queue])
   const totalPages = Math.ceil(stream.queue.length / ITEMS_PER_PAGE) || 1
-  const currentPage = pageOverride && pageOverride.queueIndex === stream.queueIndex
-    ? pageOverride.page
-    : (stream.queueIndex >= 0 ? Math.floor(stream.queueIndex / ITEMS_PER_PAGE) + 1 : 1)
+  let currentPage = 1
+  if (pageOverride && pageOverride.queueIndex === stream.queueIndex) {
+    currentPage = pageOverride.page
+  } else if (stream.queueIndex >= 0) {
+    currentPage = Math.floor(stream.queueIndex / ITEMS_PER_PAGE) + 1
+  }
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
   const paginatedQueue = useMemo(() => stream.queue.slice((validCurrentPage - 1) * ITEMS_PER_PAGE, validCurrentPage * ITEMS_PER_PAGE), [stream.queue, validCurrentPage])
 

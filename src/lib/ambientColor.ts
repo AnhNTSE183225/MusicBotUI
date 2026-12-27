@@ -83,10 +83,14 @@ export function sampleAmbientPalette(
         }
       }
 
-      const palette: AmbientPalette = {
-        primary: c1 > 0 ? boostColor(r1 / c1, g1 / c1, b1 / c1) : DEFAULT_PALETTE.primary,
-        secondary: c2 > 0 ? boostColor(r2 / c2, g2 / c2, b2 / c2) : (c1 > 0 ? boostColor(r1 / c1, g1 / c1, b1 / c1) : DEFAULT_PALETTE.secondary),
+      const primary = c1 > 0 ? boostColor(r1 / c1, g1 / c1, b1 / c1) : DEFAULT_PALETTE.primary
+      let secondary = DEFAULT_PALETTE.secondary
+      if (c2 > 0) {
+        secondary = boostColor(r2 / c2, g2 / c2, b2 / c2)
+      } else if (c1 > 0) {
+        secondary = primary
       }
+      const palette: AmbientPalette = { primary, secondary }
       paletteCache.set(url, palette)
       onReady(palette)
     } catch {
@@ -108,10 +112,16 @@ export function sampleAmbientPalette(
   }
 }
 
-export function buildAmbientGradient(palette: AmbientPalette, isChristmas = true): string {
-  if (isChristmas) {
+import type { ThemeId } from '@/lib/theme'
+
+export function buildAmbientGradient(palette: AmbientPalette, theme: ThemeId = 'inferno'): string {
+  if (theme === 'christmas') {
     // Keep the room reading as "Evergreen night" first, with album art blended subtly as a tint
     return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 18%, rgb(20, 62, 46)), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 14%, rgb(13, 38, 30)), transparent 70%)`
+  }
+  if (theme === 'inferno') {
+    // Keep the room reading as "Obsidian forge" with warm crimson-amber hearth tint blended subtly
+    return `radial-gradient(64% 58% at 22% 16%, color-mix(in srgb, ${palette.primary} 16%, rgb(104, 24, 10)), transparent 74%), radial-gradient(56% 52% at 78% 14%, color-mix(in srgb, ${palette.secondary} 12%, rgb(62, 16, 8)), transparent 72%)`
   }
   return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 38%, transparent), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 32%, transparent), transparent 70%)`
 }

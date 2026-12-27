@@ -1,19 +1,26 @@
 import { memo } from 'react'
-import { ArrowDownToLine, ArrowUpRight, Bell, Bug, ExternalLink, Github, Headphones, Plus, Radio, RefreshCw, Square } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, Bell, Bug, Check, ChevronDown, ExternalLink, Github, Headphones, Palette, Plus, Radio, RefreshCw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { getLoginUrl, type DiscordUser, type GuildSession, type VoiceListener } from '@/lib/api'
-import logoIcon from '@/assets/logo_icon.svg'
-import logoIconChristmas from '@/assets/themes/christmas/logo_icon.svg'
 import { GitHubRepoLinks } from '@/components/music-room/IconControl'
 import { YoutubeCookiesPanel } from '@/components/music-room/YoutubeCookiesPanel'
 import {
-  FallingSnow,
-  HollySprig,
-  SnowCap,
-  SnowmanSignIn,
-  StringLightsGarland,
-} from '@/components/themes/ChristmasDecorations'
+  getThemeLogo,
+  ThemeBackdrop,
+  ThemeCardAccent,
+  ThemeHeaderDivider,
+  ThemeListenInAccent,
+  ThemeSignInSideAccent,
+} from '@/components/themes/ThemeDecorations'
+import type { ThemeId, ThemeMeta } from '@/lib/theme'
 import type { YoutubeCookiesController } from '@/hooks/useYoutubeCookiesStatus'
 
 function SessionAvatarStack({
@@ -55,11 +62,12 @@ function SessionBandCopy({
   isListenIn: boolean
 }) {
   if (isListenIn) {
-    const primary = listenerCount > 0
-      ? `${listenerCount} listening`
-      : summoned
-        ? `Playing in ${currentGuildName}`
-        : `Waiting in ${currentGuildName}`
+    let primary = `Waiting in ${currentGuildName}`
+    if (listenerCount > 0) {
+      primary = `${listenerCount} listening`
+    } else if (summoned) {
+      primary = `Playing in ${currentGuildName}`
+    }
     const secondary = summoned
       ? `${currentGuildName}${displayChannel ? ` · #${displayChannel}` : ''}`
       : 'MusicBỏTúi is not currently in a voice channel'
@@ -143,7 +151,7 @@ export const SessionBand = memo(function SessionBand({
   listeners,
   isVoiceConnected,
   isListenIn,
-  isChristmas,
+  theme,
   stopVotes,
   stopVotesReq,
   onSummon,
@@ -157,7 +165,7 @@ export const SessionBand = memo(function SessionBand({
   listeners: VoiceListener[]
   isVoiceConnected: boolean
   isListenIn: boolean
-  isChristmas: boolean
+  theme: ThemeId
   stopVotes: number
   stopVotesReq: number
   onSummon: () => void
@@ -168,7 +176,7 @@ export const SessionBand = memo(function SessionBand({
 
   return (
     <div className="session-band relative">
-      {isChristmas && <SnowCap drips={['55%']} />}
+      <ThemeCardAccent theme={theme} drips={['55%']} />
       {showAvatars ? (
         <SessionAvatarStack listeners={listeners} listenerCount={listenerCount} />
       ) : (
@@ -198,21 +206,21 @@ export function ListenInBanner({
   user,
   currentGuild,
   isCheckingVoice,
-  isChristmas,
+  theme,
   onRefreshVoice,
 }: {
   user: DiscordUser
   currentGuild?: GuildSession
   isCheckingVoice: boolean
-  isChristmas: boolean
+  theme: ThemeId
   onRefreshVoice: () => void
 }) {
   return (
     <section className="listen-in-banner relative" aria-label="Listen-in mode">
-      {isChristmas && <SnowCap drips={['22%', '64%']} />}
+      <ThemeCardAccent theme={theme} drips={['22%', '64%']} />
       <div className="listen-in-bell">
         <Bell size={18} />
-        {isChristmas && <HollySprig />}
+        <ThemeListenInAccent theme={theme} />
       </div>
       <div className="listen-in-copy">
         <p className="listen-in-title">
@@ -239,16 +247,54 @@ export function ListenInBanner({
   )
 }
 
-export function AuthGateOverlay({ isChristmas = true }: { isChristmas?: boolean }) {
+export function AuthGateOverlay({
+  theme = 'inferno',
+  themes,
+  onSelectTheme,
+}: {
+  theme?: ThemeId
+  themes?: readonly ThemeMeta[]
+  onSelectTheme?: (next: ThemeId) => void
+}) {
+  const activeLabel = themes?.find((t) => t.id === theme)?.label ?? theme
   return (
     <div className="signin-gate fixed inset-0 z-50 flex flex-col items-center justify-center p-4 overflow-hidden">
-      {isChristmas && (
+      {theme !== 'emerald' && (
         <>
           <div className="signin-garland-wrap">
-            <StringLightsGarland />
+            <ThemeHeaderDivider theme={theme} />
           </div>
-          <FallingSnow />
+          <ThemeBackdrop theme={theme} intensity="signin" />
         </>
+      )}
+      {themes && onSelectTheme && (
+        <div className="signin-theme-picker">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Switch theme"
+                className="theme-switcher-pill flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-border bg-card/90 text-foreground hover:bg-secondary transition-colors"
+              >
+                <Palette size={13} className="text-primary shrink-0" />
+                <span>{activeLabel}</span>
+                <ChevronDown size={12} className="text-muted-foreground shrink-0" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[140px]">
+              <DropdownMenuLabel className="text-[11px] text-muted-foreground flex items-center gap-1.5 py-1">
+                <Palette size={12} /> Theme
+              </DropdownMenuLabel>
+              {themes.map((t) => (
+                <DropdownMenuItem key={t.id} onClick={() => onSelectTheme(t.id)} className="flex items-center justify-between cursor-pointer">
+                  <span>{t.label}</span>
+                  {t.id === theme && <Check size={13} className="text-primary" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       )}
       <div className="signin-room-ghost" aria-hidden="true">
         <div className="signin-ghost-card">
@@ -266,13 +312,13 @@ export function AuthGateOverlay({ isChristmas = true }: { isChristmas?: boolean 
         </div>
       </div>
 
-      <div className="relative w-full max-w-[440px]">
-        {isChristmas && <SnowmanSignIn />}
+      <div className="relative w-full max-w-[440px] z-[3]">
+        <ThemeSignInSideAccent theme={theme} />
         <div className="signin-card relative p-7 text-center glass-surface flex flex-col items-center gap-5">
-          {isChristmas && <SnowCap drips={['38%', '78%']} />}
+          <ThemeCardAccent theme={theme} drips={['38%', '78%']} />
           <div className="flex flex-col items-center gap-2">
             <span className="brand-logo-wrap is-large">
-              <img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi Logo" className="w-20 h-20 object-contain" />
+              <img src={getThemeLogo(theme)} alt="MusicBỏTúi Logo" className="w-20 h-20 object-contain" />
             </span>
             <p className="eyebrow mt-1">WELCOME TO THE ROOM</p>
             <div className="logo-text text-2xl"><span className="music">Music</span><span className="botui">BỏTúi</span></div>
@@ -286,17 +332,20 @@ export function AuthGateOverlay({ isChristmas = true }: { isChristmas?: boolean 
           <Button size="lg" className="w-full font-semibold rounded-full" onClick={() => { window.location.href = getLoginUrl() }}>
             Login with Discord
           </Button>
-          <div className="w-full border-t border-border pt-4">
-            <GitHubRepoLinks />
-          </div>
+          <GitHubRepoLinks />
         </div>
       </div>
 
-      {isChristmas ? (
+      {theme === 'christmas' && (
         <div className="signin-snow-drift" aria-hidden="true">
           <span>Music brings us together.</span>
         </div>
-      ) : null}
+      )}
+      {theme === 'inferno' && (
+        <div className="signin-inferno-tagline" aria-hidden="true">
+          <span>Music brings us together.</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -304,23 +353,24 @@ export function AuthGateOverlay({ isChristmas = true }: { isChristmas?: boolean 
 export function RoomInfoDialog({
   dialog,
   isVoiceConnected,
-  isChristmas = false,
+  theme = 'emerald',
   youtubeCookies,
   onChangeDialog,
 }: {
   dialog: 'connection' | 'help' | 'contribution' | null
   isVoiceConnected: boolean
-  isChristmas?: boolean
+  theme?: ThemeId
   youtubeCookies?: YoutubeCookiesController
   onChangeDialog: (next: 'connection' | 'help' | 'contribution' | null) => void
 }) {
+  const logoSrc = getThemeLogo(theme)
   return (
     <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) onChangeDialog(null) }}>
       {dialog === 'contribution' ? (
         <DialogContent className="connection-dialog max-w-lg">
-          {isChristmas && <SnowCap variant="modal" />}
+          <ThemeCardAccent theme={theme} variant="modal" />
           <DialogHeader>
-            <div className="dialog-icon flex items-center gap-2"><img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
+            <div className="dialog-icon flex items-center gap-2"><img src={logoSrc} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
             <DialogTitle>Contribute to MusicBỏTúi &amp; Report Bugs</DialogTitle>
             <DialogDescription>MusicBỏTúi is open source! Have an idea, found an issue, or want to build new features? We&apos;d love your contributions.</DialogDescription>
           </DialogHeader>
@@ -352,9 +402,9 @@ export function RoomInfoDialog({
         </DialogContent>
       ) : (
         <DialogContent className="connection-dialog">
-          {isChristmas && <SnowCap variant="modal" />}
+          <ThemeCardAccent theme={theme} variant="modal" />
           <DialogHeader>
-            <div className="dialog-icon flex items-center gap-2"><img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
+            <div className="dialog-icon flex items-center gap-2"><img src={logoSrc} alt="MusicBỏTúi" className="w-8 h-8 object-contain" /></div>
             <DialogTitle>{dialog === 'help' ? 'Your shared listening room' : 'Connect MusicBỏTúi'}</DialogTitle>
             <DialogDescription>{dialog === 'help' ? 'This is a live session connected to your Discord bot.' : 'You are currently connected to Discord with MusicBỏTúi.'}</DialogDescription>
           </DialogHeader>

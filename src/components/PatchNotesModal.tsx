@@ -2,27 +2,26 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button'
 import { Calendar, CheckCircle2, Check, CheckCheck, RotateCcw, EyeOff, Bell } from 'lucide-react'
 import { PATCH_NOTES, CURRENT_VERSION, type PatchNote, usePatchNotesReadState } from '@/data/patchNotes'
-import logoIcon from '@/assets/logo_icon.svg'
-import logoIconChristmas from '@/assets/themes/christmas/logo_icon.svg'
-import { SnowCap } from '@/components/themes/ChristmasDecorations'
+import { getThemeLogo, ThemeCardAccent } from '@/components/themes/ThemeDecorations'
+import type { ThemeId } from '@/lib/theme'
 
 export interface PatchNotesModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  isChristmas?: boolean;
+  theme?: ThemeId;
 }
 
-export function PatchNotesModal({ open, onOpenChange, isChristmas = false }: PatchNotesModalProps) {
+export function PatchNotesModal({ open, onOpenChange, theme = 'emerald' }: PatchNotesModalProps) {
   const { unreadCount, isRead, markAsRead, markAsUnread, markAllAsRead, markAllAsUnread } = usePatchNotesReadState();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="patch-notes-dialog glass-surface max-w-xl max-h-[85vh] flex flex-col p-6 gap-4">
-        {isChristmas && <SnowCap variant="modal" />}
+        <ThemeCardAccent theme={theme} variant="modal" />
         <DialogHeader className="pb-3 border-b border-border/60">
           <div className="flex items-center justify-between pr-6">
             <div className="flex items-center gap-2.5">
-              <img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi" className="w-6 h-6 object-contain" />
+              <img src={getThemeLogo(theme)} alt="MusicBỏTúi" className="w-6 h-6 object-contain" />
               <DialogTitle className="text-lg font-semibold text-foreground">
                 Release Notes
               </DialogTitle>

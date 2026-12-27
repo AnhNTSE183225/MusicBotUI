@@ -72,9 +72,9 @@ describe('Patch Notes & Versioning System', () => {
   })
 
   it('exposes accurate versioning metadata in patchNotes.ts', () => {
-    expect(CURRENT_VERSION).toBe('1.6.2')
-    expect(LATEST_PATCH.version).toBe('1.6.2')
-    expect(LATEST_PATCH.headline).toBe('Schedule Tab Removed After Migration to PulsePlan')
+    expect(CURRENT_VERSION).toBe('1.7.0')
+    expect(LATEST_PATCH.version).toBe('1.7.0')
+    expect(LATEST_PATCH.headline).toBe('Inferno Theme & Volumetric Fire Effect')
     expect(PATCH_NOTES.length).toBeGreaterThanOrEqual(5)
   })
 

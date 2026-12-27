@@ -110,7 +110,12 @@ export function useRoomSession() {
     if (!user) return
     const isConnected = Boolean(guilds.find((g) => g.id === currentGuildId)?.channel_id || guilds.some((g) => Boolean(g.channel_id)))
     // Poll faster (~5s) while in listen-in mode so joining voice auto-unlocks smoothly without reload
-    const intervalTime = !currentGuildId ? 4000 : isConnected ? 12000 : 5000
+    let intervalTime = 5000
+    if (!currentGuildId) {
+      intervalTime = 4000
+    } else if (isConnected) {
+      intervalTime = 12000
+    }
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return
       void refreshVoiceStatus()

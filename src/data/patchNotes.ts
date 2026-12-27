@@ -12,6 +12,19 @@ export const READ_PATCH_STORAGE_KEY = 'musicbot_read_patch_versions';
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-27',
+    headline: 'Inferno Theme & Volumetric Fire Effect',
+    summary: 'Adds a charred-obsidian Inferno theme featuring a real-time procedural Canvas 2D fire wall, streaking embers, molten hairline accents, and custom forged artwork.',
+    details: [
+      'New default Inferno theme alongside Christmas and Classic in the header theme switcher, account menu, and sign-in gate',
+      'Smooth continuous advection-noise Canvas 2D fire wall with blackbody color ramp and pooled velocity-streaking sparks — zero fake SVG flames and software-render safe',
+      'Compositor-only rising ember streaks gated by visibilitychange and prefers-reduced-motion',
+      'Custom forged MusicBỏTúi Inferno logo, favicon, touch icon, cracked-lava vinyl artwork, and molten card rims',
+      'Obsidian high-contrast color tokens with warm gold semantic status indicators for healthy and connected states',
+    ],
+  },
+  {
     version: '1.6.2',
     date: '2026-12-25',
     headline: 'Schedule Tab Removed After Migration to PulsePlan',

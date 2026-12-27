@@ -92,9 +92,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/themes/christmas/favicon.svg", type: "image/svg+xml" },
-      { rel: "alternate icon", href: "/themes/christmas/favicon.ico", type: "image/x-icon" },
-      { rel: "apple-touch-icon", href: "/themes/christmas/apple-touch-icon.png" },
+      { rel: "icon", href: "/themes/inferno/favicon.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/themes/inferno/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/themes/inferno/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -105,12 +105,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="christmas" suppressHydrationWarning>
+    <html lang="en" data-theme="inferno" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('musicbot_theme');if(t==='emerald'||t==='christmas'){document.documentElement.dataset.theme=t;if(t==='emerald'){var s=document.querySelector('link[rel="icon"]'),a=document.querySelector('link[rel="alternate icon"]');if(s)s.setAttribute('href','/favicon.svg');if(a)a.setAttribute('href','/favicon.ico');}}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('musicbot_theme');if(t==='emerald'||t==='christmas'||t==='inferno'){document.documentElement.dataset.theme=t;var d=t==='emerald'?'':'/themes/'+t;var s=document.querySelector('link[rel="icon"]'),a=document.querySelector('link[rel="alternate icon"]'),p=document.querySelector('link[rel="apple-touch-icon"]');if(s)s.setAttribute('href',d+'/favicon.svg');if(a)a.setAttribute('href',d+'/favicon.ico');if(p&&d)p.setAttribute('href',d+'/apple-touch-icon.png');}}catch(e){}})();`,
           }}
         />
       </head>

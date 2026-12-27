@@ -47,7 +47,10 @@ function QueueRowArtwork({
     )
   }
 
-  const playLabel = isCurrent ? (playing ? 'Pause' : 'Resume') : `Play ${track.title} next`
+  let playLabel = `Play ${track.title} next`
+  if (isCurrent) {
+    playLabel = playing ? 'Pause' : 'Resume'
+  }
   return (
     <div className="queue-art">
       <img
@@ -86,7 +89,12 @@ function QueueRowBadge({
   hasError: boolean
 }) {
   if (isCurrent) {
-    const label = status === 'loading' ? 'LOADING...' : playing ? 'NOW PLAYING' : 'PAUSED'
+    let label = 'PAUSED'
+    if (status === 'loading') {
+      label = 'LOADING...'
+    } else if (playing) {
+      label = 'NOW PLAYING'
+    }
     return <span className="now-playing-badge">{label}</span>
   }
   if (trackStatus === 'pending') {

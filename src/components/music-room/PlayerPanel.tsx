@@ -22,7 +22,8 @@ import {
 import { MarqueeText } from '@/components/MarqueeText'
 import { IconControl, RequesterAvatar } from '@/components/music-room/IconControl'
 import { optimizeThumbnailUrl } from '@/lib/youtube'
-import { SnowCap, WrappedRecordArt } from '@/components/themes/ChristmasDecorations'
+import { ThemeCardAccent, ThemeStoppedRecord } from '@/components/themes/ThemeDecorations'
+import type { ThemeId } from '@/lib/theme'
 import type { DiscordUser, PlaybackStatus } from '@/lib/api'
 import { formatTime, type Track, type VoteCounts } from '@/types/music'
 
@@ -31,7 +32,7 @@ export interface PlayerRoomInfo {
   guildName: string
   isGuildAdmin: boolean
   isVoiceConnected: boolean
-  isChristmas: boolean
+  theme: ThemeId
   activeTab: 'queue' | 'lyrics'
 }
 
@@ -99,7 +100,7 @@ function PlayerProgressBar({
   subscribePosition?: ((listener: (pos: number) => void) => () => void) | undefined
 }) {
   const fillRef = useRef<HTMLDivElement>(null)
-  const clampedPos = stopped ? 0 : (duration > 0 ? Math.min(position, duration) : position)
+  const clampedPos = stopped ? 0 : Math.min(position, duration > 0 ? duration : position)
 
   useEffect(() => {
     const applyRatio = (pos: number) => {
@@ -164,10 +165,23 @@ function PlayerControlsBar({
   const showPlayVotes = !playback.stopped || playVoteCount > 0
   const showSkipVotes = isVoiceConnected && (!playback.stopped || playback.votes.skip > 0)
 
+  let loopLabel = 'Loop track'
+  if (!isVoiceConnected) {
+    loopLabel = 'Join voice to control'
+  } else if (playback.loop) {
+    loopLabel = 'Disable loop'
+  }
+  let playLabel = 'Play playback'
+  if (!isVoiceConnected) {
+    playLabel = 'Join voice to control playback'
+  } else if (playback.playing) {
+    playLabel = 'Pause playback'
+  }
+
   return (
     <div className="playback-controls" title={lockTip}>
       <IconControl
-        label={!isVoiceConnected ? 'Join voice to control' : playback.loop ? 'Disable loop' : 'Loop track'}
+        label={loopLabel}
         active={playback.loop}
         disabled={!isVoiceConnected}
         onClick={actions.onLoop}
@@ -179,7 +193,7 @@ function PlayerControlsBar({
           size="icon"
           className="play-button mx-2"
           disabled={!isVoiceConnected}
-          aria-label={!isVoiceConnected ? 'Join voice to control playback' : playback.playing ? 'Pause playback' : 'Play playback'}
+          aria-label={playLabel}
           title={lockTip}
           onClick={actions.onTogglePlay}
         >
@@ -236,16 +250,18 @@ function PlayerVolumeBar({
   onVolumeChange: (val: number) => void
 }) {
   const canEdit = isVoiceConnected && isGuildAdmin
-  const buttonLabel = !isVoiceConnected
-    ? 'Join voice to control'
-    : !isGuildAdmin
-      ? 'Master volume (Admin only)'
-      : (volume ? 'Mute volume' : 'Unmute volume')
-  const sliderLabel = !isVoiceConnected
-    ? 'Join voice to control'
-    : isGuildAdmin
-      ? 'Master volume'
-      : 'Master volume (Admin only)'
+  let buttonLabel = volume ? 'Mute volume' : 'Unmute volume'
+  if (!isVoiceConnected) {
+    buttonLabel = 'Join voice to control'
+  } else if (!isGuildAdmin) {
+    buttonLabel = 'Master volume (Admin only)'
+  }
+  let sliderLabel = 'Master volume (Admin only)'
+  if (!isVoiceConnected) {
+    sliderLabel = 'Join voice to control'
+  } else if (isGuildAdmin) {
+    sliderLabel = 'Master volume'
+  }
   return (
     <div className={`volume-controls${!canEdit ? ' opacity-70' : ''}`} title={sliderLabel}>
       <IconControl label={buttonLabel} disabled={!canEdit} onClick={() => onVolumeChange(volume ? 0 : 75)}>
@@ -260,17 +276,18 @@ function PlayerVolumeBar({
 
 export const PlayerPanel = memo(function PlayerPanel({ displayCurrent, room, playback, actions }: PlayerPanelProps) {
   const isLoading = !playback.stopped && playback.status === 'loading'
-  const statusLabel = playback.stopped
-    ? 'PLAYBACK STOPPED'
-    : isLoading
-      ? 'LOADING...'
-      : playback.playing
-        ? 'NOW PLAYING'
-        : 'PAUSED'
+  let statusLabel = 'PAUSED'
+  if (playback.stopped) {
+    statusLabel = 'PLAYBACK STOPPED'
+  } else if (isLoading) {
+    statusLabel = 'LOADING...'
+  } else if (playback.playing) {
+    statusLabel = 'NOW PLAYING'
+  }
 
   return (
     <section className="player-panel glass-surface relative" aria-label="Music player">
-      {room.isChristmas && <SnowCap drips={['40%', '80%']} />}
+      <ThemeCardAccent theme={room.theme} drips={['40%', '80%']} />
       <div className="section-topline">
         <div className="section-label">
           <span className={`equalizer ${playback.playing && !playback.stopped ? 'is-playing' : ''}`}><i /><i /><i /><i /></span>
@@ -281,8 +298,8 @@ export const PlayerPanel = memo(function PlayerPanel({ displayCurrent, room, pla
 
       <div className="player-body">
         <div className="artwork-stage">
-          {playback.stopped && room.isChristmas ? (
-            <WrappedRecordArt />
+          {playback.stopped && room.theme !== 'emerald' ? (
+            <ThemeStoppedRecord theme={room.theme} />
           ) : (
             <>
               <img

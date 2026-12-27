@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
-import { SnowCap } from '@/components/themes/ChristmasDecorations'
+import { ThemeCardAccent } from '@/components/themes/ThemeDecorations'
+import type { ThemeId } from '@/lib/theme'
 import { formatTime } from '@/types/music'
 import type { useAiAssistant } from '@/hooks/useAiAssistant'
 
@@ -242,10 +243,17 @@ function AiKeyPoolTab({ ai }: { ai: AiController }) {
               No community keys yet. Be the first to contribute a free key!
             </div>
           ) : (
-            ai.geminiKeys.map((k) => (
+            ai.geminiKeys.map((k) => {
+              let dotClass = 'bg-rose-400'
+              if (k.status === 'healthy') {
+                dotClass = 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+              } else if (k.status === 'quota_exceeded') {
+                dotClass = 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]'
+              }
+              return (
               <div key={k.id} className="p-2.5 rounded-lg border border-white/10 bg-white/5 flex items-center justify-between text-xs gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${k.status === 'healthy' ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : k.status === 'quota_exceeded' ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'bg-rose-400'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[11px] font-semibold text-foreground">{k.masked_key}</span>
@@ -268,7 +276,8 @@ function AiKeyPoolTab({ ai }: { ai: AiController }) {
                   </button>
                 )}
               </div>
-            ))
+              )
+            })
           )}
         </div>
       </div>
@@ -279,21 +288,28 @@ function AiKeyPoolTab({ ai }: { ai: AiController }) {
 export interface AiAssistantDialogProps {
   ai: AiController
   isVoiceConnected: boolean
-  isChristmas?: boolean
+  theme?: ThemeId
   summoned: boolean
 }
 
-export function AiAssistantDialog({ ai, isVoiceConnected, isChristmas = false, summoned }: AiAssistantDialogProps) {
-  const description = ai.aiPanelTab === 'search'
-    ? 'Describe a vibe to preview and curate songs. Nothing is queued automatically.'
-    : ai.aiPanelTab === 'autoqueue'
-      ? 'Configure automatic queue replenishment when songs run low during playback.'
-      : 'Contribute and view shared Gemini API keys to keep AI recommendations fast and resilient.'
+function getAiPanelDescription(tab: AiController['aiPanelTab']): string {
+  switch (tab) {
+    case 'search':
+      return 'Describe a vibe to preview and curate songs. Nothing is queued automatically.'
+    case 'autoqueue':
+      return 'Configure automatic queue replenishment when songs run low during playback.'
+    case 'keys':
+      return 'Contribute and view shared Gemini API keys to keep AI recommendations fast and resilient.'
+  }
+}
+
+export function AiAssistantDialog({ ai, isVoiceConnected, theme = 'emerald', summoned }: AiAssistantDialogProps) {
+  const description = getAiPanelDescription(ai.aiPanelTab)
 
   return (
     <Dialog open={ai.aiPanelOpen} onOpenChange={(open) => { if (!open) ai.closePanel() }}>
       <DialogContent className="ai-panel glass-surface" aria-labelledby="ai-panel-title">
-        {isChristmas && <SnowCap variant="modal" />}
+        <ThemeCardAccent theme={theme} variant="modal" />
         <DialogHeader>
           <DialogTitle id="ai-panel-title" className="ai-panel-title"><Sparkles size={18} className="text-primary" />AI Music Assistant</DialogTitle>
           <DialogDescription className="ai-panel-desc">{description}</DialogDescription>
@@ -313,11 +329,13 @@ export function AiAssistantDialog({ ai, isVoiceConnected, isChristmas = false, s
           </button>
         </div>
 
-        {ai.aiPanelTab === 'search' ? (
+        {ai.aiPanelTab === 'search' && (
           <AiSearchTab ai={ai} isVoiceConnected={isVoiceConnected} summoned={summoned} />
-        ) : ai.aiPanelTab === 'autoqueue' ? (
+        )}
+        {ai.aiPanelTab === 'autoqueue' && (
           <AiAutoQueueTab ai={ai} summoned={summoned} />
-        ) : (
+        )}
+        {ai.aiPanelTab === 'keys' && (
           <AiKeyPoolTab ai={ai} />
         )}
       </DialogContent>

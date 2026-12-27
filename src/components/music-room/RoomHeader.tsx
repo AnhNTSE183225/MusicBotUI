@@ -12,8 +12,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getLoginUrl, type DiscordUser, type GuildSession } from '@/lib/api'
 import { CURRENT_VERSION, LATEST_PATCH } from '@/data/patchNotes'
-import logoIcon from '@/assets/logo_icon.svg'
-import logoIconChristmas from '@/assets/themes/christmas/logo_icon.svg'
+import { getThemeLogo } from '@/components/themes/ThemeDecorations'
 import { IconControl } from '@/components/music-room/IconControl'
 import type { ThemeId, ThemeMeta } from '@/lib/theme'
 
@@ -166,13 +165,19 @@ export const RoomHeader = memo(function RoomHeader({
   const { unreadCount, activeKeysCount, totalKeysCount, cookieAlertState } = pool
   const { theme, themes, onSelectTheme } = themeConfig
   const { onSelectGuild, onOpenPatchNotes, onOpenAiKeys, onOpenDialog } = actions
-  const isChristmas = theme === 'christmas'
+  const activeThemeLabel = themes.find((t) => t.id === theme)?.label ?? 'Theme'
+  let channelStatusLabel = 'offline'
+  if (isVoiceConnected) {
+    channelStatusLabel = currentVoiceChannelName
+  } else if (isListenIn) {
+    channelStatusLabel = 'Not in voice'
+  }
   return (
     <header className="app-header">
       <div className="flex items-center gap-2 min-w-0">
         <a href="/" className="brand" aria-label="MusicBỏTúi Home">
           <span className="brand-logo-wrap">
-            <img src={isChristmas ? logoIconChristmas : logoIcon} alt="MusicBỏTúi Logo" className="brand-logo-img" />
+            <img src={getThemeLogo(theme)} alt="MusicBỏTúi Logo" className="brand-logo-img" />
           </span>
           <span className="logo-text">
             <span className="music">Music</span>
@@ -231,9 +236,7 @@ export const RoomHeader = memo(function RoomHeader({
         <span className="header-divider" />
         <span className={`header-channel${isListenIn ? ' is-watching' : ''}`}>
           <Radio size={14} className="shrink-0" />
-          <span className="truncate max-w-[120px]">
-            {isVoiceConnected ? currentVoiceChannelName : isListenIn ? 'Not in voice' : 'offline'}
-          </span>
+          <span className="truncate max-w-[120px]">{channelStatusLabel}</span>
         </span>
       </div>
 
@@ -268,6 +271,32 @@ export const RoomHeader = memo(function RoomHeader({
           </TooltipContent>
         </Tooltip>
 
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Switch theme"
+              className="theme-switcher-pill flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-border bg-secondary/70 text-foreground hover:bg-secondary transition-colors"
+            >
+              <Palette size={13} className="text-primary shrink-0" />
+              <span className="theme-switcher-label">{activeThemeLabel}</span>
+              <ChevronDown size={12} className="text-muted-foreground shrink-0" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[140px]">
+            <DropdownMenuLabel className="text-[11px] text-muted-foreground flex items-center gap-1.5 py-1">
+              <Palette size={12} /> Theme
+            </DropdownMenuLabel>
+            {themes.map((t) => (
+              <DropdownMenuItem key={t.id} onClick={() => onSelectTheme(t.id)} className="flex items-center justify-between cursor-pointer">
+                <span>{t.label}</span>
+                {t.id === theme && <Check size={13} className="text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Contribute or report a bug" onClick={() => onOpenDialog('contribution')} className="text-muted-foreground hover:text-foreground">
@@ -277,11 +306,12 @@ export const RoomHeader = memo(function RoomHeader({
           <TooltipContent>Contribute / Report Bug</TooltipContent>
         </Tooltip>
 
-        {!isAuthLoaded ? null : !user ? (
+        {isAuthLoaded && !user && (
           <Button variant="secondary" size="sm" className="login-btn text-xs font-semibold" onClick={() => { window.location.href = getLoginUrl() }}>
             Login with Discord
           </Button>
-        ) : (
+        )}
+        {isAuthLoaded && user && (
           <>
             {!isVoiceConnected ? (
               <span className={`preview-tag ${isListenIn ? 'is-watching' : 'text-amber-400/90 border-amber-400/30'}`}>

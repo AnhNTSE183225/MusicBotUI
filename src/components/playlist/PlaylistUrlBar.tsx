@@ -91,11 +91,12 @@ export function PlaylistModalFooter({
   onCancel,
   onAdd,
 }: PlaylistModalFooterProps) {
-  const footerText = !isVoiceConnected
-    ? 'Join a voice channel first to queue tracks.'
-    : hasPreview
-      ? `Will add ${selectedCount} song(s) to queue`
-      : 'Paste a playlist URL to start';
+  let footerText = 'Paste a playlist URL to start';
+  if (!isVoiceConnected) {
+    footerText = 'Join a voice channel first to queue tracks.';
+  } else if (hasPreview) {
+    footerText = `Will add ${selectedCount} song(s) to queue`;
+  }
 
   return (
     <div className="flex items-center justify-between pt-2 border-t border-border mt-auto">

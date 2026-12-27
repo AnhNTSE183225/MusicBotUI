@@ -19,11 +19,11 @@ import {
   SessionBand,
 } from '@/components/music-room/RoomOverlays'
 import {
-  FallingSnow,
-  SnowmanFooter,
-  StringLightsGarland,
-} from '@/components/themes/ChristmasDecorations'
-import { useTheme } from '@/lib/theme'
+  ThemeBackdrop,
+  ThemeFooterMark,
+  ThemeHeaderDivider,
+} from '@/components/themes/ThemeDecorations'
+import { useTheme, type ThemeId, type ThemeMeta } from '@/lib/theme'
 import {
   useMusicRoomController,
   type MusicRoomController,
@@ -58,13 +58,13 @@ function PageIntroBar() {
   )
 }
 
-function MusicRoomWorkspace({ r, isChristmas }: { r: MusicRoomController; isChristmas: boolean }) {
+function MusicRoomWorkspace({ r, theme }: { r: MusicRoomController; theme: ThemeId }) {
   const { session, ai, stream, lyricsState, controls } = r
   return (
     <div className="music-layout">
       <PlayerPanel
         displayCurrent={r.displayCurrent}
-        room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, isVoiceConnected: session.isVoiceConnected, isChristmas, activeTab: r.activeTab }}
+        room={{ user: session.user, guildName: session.currentGuildName, isGuildAdmin: session.isGuildAdmin, isVoiceConnected: session.isVoiceConnected, theme, activeTab: r.activeTab }}
         playback={{ status: stream.playbackStatus, playing: stream.playing, stopped: stream.stopped, loop: stream.loop, volume: stream.volume, position: stream.position, getExactPosition: stream.getExactPosition, subscribePosition: stream.subscribePosition, votes: stream.votes }}
         actions={{
           onLoop: () => { void controls.handleLoop() },
@@ -81,7 +81,7 @@ function MusicRoomWorkspace({ r, isChristmas }: { r: MusicRoomController; isChri
         user={session.user}
         activeTab={r.activeTab}
         isVoiceConnected={session.isVoiceConnected}
-        isChristmas={isChristmas}
+        theme={theme}
         summoned={session.summoned}
         queueData={{
           queue: stream.queue, paginatedQueue: r.paginatedQueue, current: stream.current,
@@ -121,11 +121,21 @@ function MusicRoomWorkspace({ r, isChristmas }: { r: MusicRoomController; isChri
   )
 }
 
-function MusicRoomModals({ r, isChristmas }: { r: MusicRoomController; isChristmas: boolean }) {
+function MusicRoomModals({
+  r,
+  theme,
+  themes,
+  onSelectTheme,
+}: {
+  r: MusicRoomController
+  theme: ThemeId
+  themes: readonly ThemeMeta[]
+  onSelectTheme: (next: ThemeId) => void
+}) {
   const { session } = r
   return (
     <>
-      {session.isSignedOut && <AuthGateOverlay isChristmas={isChristmas} />}
+      {session.isSignedOut && <AuthGateOverlay theme={theme} themes={themes} onSelectTheme={onSelectTheme} />}
       {r.notice && (
         <div className="notice" role="status">
           {r.notice}
@@ -135,7 +145,7 @@ function MusicRoomModals({ r, isChristmas }: { r: MusicRoomController; isChristm
       <RoomInfoDialog
         dialog={r.dialog}
         isVoiceConnected={session.isVoiceConnected}
-        isChristmas={isChristmas}
+        theme={theme}
         youtubeCookies={r.youtubeCookies}
         onChangeDialog={r.setDialog}
       />
@@ -145,12 +155,12 @@ function MusicRoomModals({ r, isChristmas }: { r: MusicRoomController; isChristm
         onOpenChange={r.setPlaylistModalOpen}
         currentGuildId={session.currentGuildId}
         isVoiceConnected={session.isVoiceConnected}
-        isChristmas={isChristmas}
+        theme={theme}
         initialUrl={r.playlistModalInitialUrl}
         onSuccess={(count, title) => { r.setNotice(`Added ${count} song(s) from "${title}" to queue`); r.setPlaylistModalInitialUrl('') }}
         onError={(msg) => r.setNotice(msg)}
       />
-      <PatchNotesModal open={r.patchNotesOpen} onOpenChange={r.setPatchNotesOpen} isChristmas={isChristmas} />
+      <PatchNotesModal open={r.patchNotesOpen} onOpenChange={r.setPatchNotesOpen} theme={theme} />
     </>
   )
 }
@@ -158,7 +168,7 @@ function MusicRoomModals({ r, isChristmas }: { r: MusicRoomController; isChristm
 function MusicRoom() {
   const r = useMusicRoomController()
   const { session, ai, stream, controls } = r
-  const { theme, setTheme, isChristmas, themes } = useTheme()
+  const { theme, setTheme, themes } = useTheme()
   const ambientSrc = optimizeSmallThumbnailUrl(r.displayCurrent.image)
   const [ambientPalette, setAmbientPalette] = useState<AmbientPalette>(() => getCachedAmbientPalette(ambientSrc))
 
@@ -177,10 +187,10 @@ function MusicRoom() {
         <div
           className="ambient-art"
           aria-hidden="true"
-          style={{ backgroundImage: buildAmbientGradient(ambientPalette, isChristmas) }}
+          style={{ backgroundImage: buildAmbientGradient(ambientPalette, theme) }}
         />
         <div className="ambient-shade" aria-hidden="true" />
-        {isChristmas && !session.isSignedOut && <FallingSnow />}
+        {!session.isSignedOut && <ThemeBackdrop theme={theme} intensity="room" />}
         <RoomHeader
           session={{
             user: session.user,
@@ -206,7 +216,7 @@ function MusicRoom() {
             onOpenDialog: r.setDialog,
           }}
         />
-        {isChristmas && !session.isSignedOut && <StringLightsGarland />}
+        {!session.isSignedOut && <ThemeHeaderDivider theme={theme} />}
 
         <main
           className={`room-main${session.isListenIn ? ' is-listen-in' : ''}`}
@@ -219,14 +229,14 @@ function MusicRoom() {
               user={session.user}
               currentGuild={session.currentGuild}
               isCheckingVoice={session.isCheckingVoice}
-              isChristmas={isChristmas}
+              theme={theme}
               onRefreshVoice={() => { void session.refreshVoiceStatus(true) }}
             />
           )}
           <PageIntroBar />
 
-          <MusicRoomWorkspace r={r} isChristmas={isChristmas} />
-          <AiAssistantDialog ai={ai} isVoiceConnected={session.isVoiceConnected} isChristmas={isChristmas} summoned={session.summoned} />
+          <MusicRoomWorkspace r={r} theme={theme} />
+          <AiAssistantDialog ai={ai} isVoiceConnected={session.isVoiceConnected} theme={theme} summoned={session.summoned} />
           <SessionBand
             summoned={session.summoned}
             currentGuildName={session.currentGuildName}
@@ -236,7 +246,7 @@ function MusicRoom() {
             listeners={stream.listeners}
             isVoiceConnected={session.isVoiceConnected}
             isListenIn={session.isListenIn}
-            isChristmas={isChristmas}
+            theme={theme}
             stopVotes={stream.votes.stop}
             stopVotesReq={stream.votes.stopRequired}
             onSummon={() => { void controls.handleSummon() }}
@@ -244,7 +254,7 @@ function MusicRoom() {
           />
           <footer className="app-footer">
             <span className="flex items-center gap-2">
-              {isChristmas && <SnowmanFooter />}
+              <ThemeFooterMark theme={theme} />
               <span>Music brings us together.</span>
             </span>
             <div className="flex items-center gap-2">
@@ -253,7 +263,7 @@ function MusicRoom() {
             </div>
           </footer>
         </main>
-        <MusicRoomModals r={r} isChristmas={isChristmas} />
+        <MusicRoomModals r={r} theme={theme} themes={themes} onSelectTheme={setTheme} />
       </div>
     </TooltipProvider>
   )

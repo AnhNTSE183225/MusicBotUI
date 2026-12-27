@@ -39,6 +39,116 @@ interface LyricsViewProps {
   onResetOffset: () => void
 }
 
+function renderLyricWord(
+  line: LyricLine,
+  w: LyricWord,
+  wIdx: number,
+  effectiveTime: number,
+) {
+  const isSung = effectiveTime >= w.begin
+  const isSinging = effectiveTime >= w.begin && effectiveTime <= w.end
+  const space = hasTrailingSpace(line, w, wIdx)
+  let stateClass = ''
+  if (isSinging) {
+    stateClass = 'is-singing'
+  } else if (isSung) {
+    stateClass = 'is-sung'
+  }
+  return (
+    <span key={wIdx} className={`lyrics-word ${stateClass} ${space ? 'has-space' : ''}`}>
+      {w.text.trim()}
+    </span>
+  )
+}
+
+function LyricsContent({
+  lyrics,
+  lyricsLoading,
+  stopped,
+  current,
+  effectiveTime,
+  activeLineIndex,
+  activeLineRef,
+  onRefresh,
+  onSyncToLine,
+}: {
+  lyrics: LyricsData | null
+  lyricsLoading: boolean
+  stopped: boolean
+  current: Track | null
+  effectiveTime: number
+  activeLineIndex: number
+  activeLineRef: RefObject<HTMLDivElement | null>
+  onRefresh: () => void
+  onSyncToLine: (line: LyricLine) => void
+}) {
+  if (lyricsLoading) {
+    return (
+      <div className="empty-queue">
+        <Music2 size={26} className="animate-spin text-primary" />
+        <h3>Loading lyrics...</h3>
+        <p>Searching synchronized lyrics</p>
+      </div>
+    )
+  }
+  if (stopped || !current) {
+    return (
+      <div className="empty-queue">
+        <Music2 size={26} />
+        <h3>Nothing playing</h3>
+        <p>Start a song to see synchronized lyrics.</p>
+      </div>
+    )
+  }
+  if (!lyrics || !Array.isArray(lyrics.lines) || !lyrics.lines.length) {
+    return (
+      <div className="empty-queue">
+        <FileText size={26} />
+        <h3>No lyrics found</h3>
+        <p>No synchronized lyrics match this recording.</p>
+        <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={onRefresh} disabled={lyricsLoading}>
+          <RefreshCw size={13} className={`mr-1.5 ${lyricsLoading ? 'animate-spin' : ''}`} />
+          Check again
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <>
+      {lyrics.lines.map((line, idx) => {
+        const isActive = idx === activeLineIndex
+        return (
+          <div
+            key={idx}
+            ref={isActive ? activeLineRef : null}
+            className={`lyrics-line ${isActive ? 'is-active' : ''}`}
+            role="button"
+            tabIndex={0}
+            onClick={() => onSyncToLine(line)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onSyncToLine(line)
+              }
+            }}
+            aria-label={`Lyric line: ${line.text}. Click to sync playback.`}
+          >
+            <span className="lyrics-line-text">
+              {line.words && line.words.length > 0
+                ? line.words.map((w, wIdx) => renderLyricWord(line, w, wIdx, effectiveTime))
+                : line.text}
+            </span>
+            <span className="lyrics-line-sync-badge" aria-hidden="true">
+              <Play size={9} className="fill-current" />
+              <span>{formatTime(line.begin)}</span>
+            </span>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 export const LyricsView = memo(function LyricsView({
   lyrics,
   lyricsLoading,
@@ -62,71 +172,17 @@ export const LyricsView = memo(function LyricsView({
     <div className="flex-1 flex flex-col min-h-0">
       <div className="lyrics-view-shell">
         <div className="lyrics-view" ref={lyricsContainerRef} onScroll={onScroll}>
-        {lyricsLoading ? (
-          <div className="empty-queue">
-            <Music2 size={26} className="animate-spin text-primary" />
-            <h3>Loading lyrics...</h3>
-            <p>Searching synchronized lyrics</p>
-          </div>
-        ) : stopped || !current ? (
-          <div className="empty-queue">
-            <Music2 size={26} />
-            <h3>Nothing playing</h3>
-            <p>Start a song to see synchronized lyrics.</p>
-          </div>
-        ) : !lyrics || !Array.isArray(lyrics.lines) || !lyrics.lines.length ? (
-          <div className="empty-queue">
-            <FileText size={26} />
-            <h3>No lyrics found</h3>
-            <p>No synchronized lyrics match this recording.</p>
-            <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={onRefresh} disabled={lyricsLoading}>
-              <RefreshCw size={13} className={`mr-1.5 ${lyricsLoading ? 'animate-spin' : ''}`} />
-              Check again
-            </Button>
-          </div>
-        ) : (
-          lyrics.lines.map((line, idx) => {
-            const isActive = idx === activeLineIndex
-            return (
-              <div
-                key={idx}
-                ref={isActive ? activeLineRef : null}
-                className={`lyrics-line ${isActive ? 'is-active' : ''}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSyncToLine(line)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onSyncToLine(line)
-                  }
-                }}
-                aria-label={`Lyric line: ${line.text}. Click to sync playback.`}
-              >
-                <span className="lyrics-line-text">
-                  {line.words && line.words.length > 0 ? (
-                    line.words.map((w, wIdx) => {
-                      const isSung = effectiveTime >= w.begin
-                      const isSinging = effectiveTime >= w.begin && effectiveTime <= w.end
-                      const space = hasTrailingSpace(line, w, wIdx)
-                      return (
-                        <span key={wIdx} className={`lyrics-word ${isSinging ? 'is-singing' : isSung ? 'is-sung' : ''} ${space ? 'has-space' : ''}`}>
-                          {w.text.trim()}
-                        </span>
-                      )
-                    })
-                  ) : (
-                    line.text
-                  )}
-                </span>
-                <span className="lyrics-line-sync-badge" aria-hidden="true">
-                  <Play size={9} className="fill-current" />
-                  <span>{formatTime(line.begin)}</span>
-                </span>
-              </div>
-            )
-          })
-        )}
+          <LyricsContent
+            lyrics={lyrics}
+            lyricsLoading={lyricsLoading}
+            stopped={stopped}
+            current={current}
+            effectiveTime={effectiveTime}
+            activeLineIndex={activeLineIndex}
+            activeLineRef={activeLineRef}
+            onRefresh={onRefresh}
+            onSyncToLine={onSyncToLine}
+          />
         </div>
       </div>
 

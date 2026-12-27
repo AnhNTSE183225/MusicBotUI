@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="infEq" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#D9260E" />
+      <stop offset="0.5" stop-color="#FF5A1F" />
+      <stop offset="0.86" stop-color="#FFB23E" />
+      <stop offset="1" stop-color="#FFF2BD" />
+    </linearGradient>
+    <linearGradient id="infPocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E150F" />
+      <stop offset="1" stop-color="#140806" />
+    </linearGradient>
+    <linearGradient id="infFlame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FF4D1F" />
+      <stop offset="1" stop-color="#FFD166" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B0605" />
+  <rect x="12" y="12" width="488" height="488" rx="102" fill="none" stroke="#4F2015" stroke-width="6" />
+  <g transform="translate(256 266) scale(0.86) translate(-256 -256)">
+    <rect x="187" y="150" width="38" height="150" rx="19" fill="url(#infEq)" />
+    <rect x="237" y="96" width="38" height="204" rx="19" fill="url(#infEq)" />
+    <rect x="287" y="150" width="38" height="150" rx="19" fill="url(#infEq)" />
+    <path d="M256 24 C272 52 290 66 286 90 C282 106 270 116 256 118 C242 116 230 106 226 90 C222 66 240 52 256 24 Z" fill="url(#infFlame)" />
+    <path d="M120 238 C190 256 322 256 392 238 L376 384 C372 412 346 432 316 444 L272 459 C262 463 250 463 240 459 L196 444 C166 432 140 412 136 384 Z" fill="url(#infPocket)" stroke="#FF5A1F" stroke-width="7" />
+    <path d="M150 278 C208 292 304 292 362 278 L350 378 C347 400 328 416 304 426 L266 440 C259 443 253 443 246 440 L208 426 C184 416 165 400 162 378 Z" fill="none" stroke="#FFB23E" stroke-width="7" stroke-dasharray="16 12" stroke-linecap="round" />
+    <path d="M120 238 C98 220 90 194 98 168 C110 188 128 206 148 216 Z" fill="url(#infFlame)" />
+    <path d="M392 238 C414 220 422 194 414 168 C402 188 384 206 364 216 Z" fill="url(#infFlame)" />
+  </g>
+</svg>

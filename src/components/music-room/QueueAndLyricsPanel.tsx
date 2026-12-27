@@ -28,7 +28,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { MarqueeText } from '@/components/MarqueeText'
 import { QueueTrackRow } from '@/components/music-room/QueueTrackRow'
 import { LyricsView } from '@/components/music-room/LyricsView'
-import { SnowCap, SnowmanCorner, SnowmanEmptyQueue } from '@/components/themes/ChristmasDecorations'
+import { ThemeCardAccent, ThemeCornerAccent, ThemeEmptyQueueArt } from '@/components/themes/ThemeDecorations'
+import type { ThemeId } from '@/lib/theme'
 import { isYouTubePlaylistUrl } from '@/lib/youtube'
 import type { AIAutoQueueConfig, DiscordUser, PlaybackStatus } from '@/lib/api'
 import type { LyricLine, LyricsData, Track } from '@/types/music'
@@ -95,7 +96,7 @@ export interface QueueAndLyricsPanelProps {
   user: DiscordUser | null
   activeTab: 'queue' | 'lyrics'
   isVoiceConnected: boolean
-  isChristmas: boolean
+  theme: ThemeId
   summoned: boolean
   queueData: QueueListSnapshot
   addTrack: AddTrackState
@@ -152,7 +153,7 @@ function AddTrackBar({ addTrack, isVoiceConnected }: { addTrack: AddTrackState; 
         </Button>
       </form>
       {isProcessing && (
-        <div role="status" aria-live="polite" className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
+        <div role="status" aria-live="polite" className="queue-processing-banner mb-3 flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
           <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
           <span className="truncate">
             Processing {addTrack.processingCount} queued track{addTrack.processingCount === 1 ? '' : 's'} in background…
@@ -184,11 +185,12 @@ function getHeadingTooltips(
     const lock = 'Join voice to control'
     return { autoFill: lock, search: lock, settings: lock, menu: lock }
   }
-  const autoFill = !summoned
-    ? 'Summon bot to voice before enabling Auto-fill'
-    : aiBanner.aiAutoEnabled
-      ? `Auto-fill is ON ("${aiBanner.aiConfig?.prompt || 'Active'}") — click to turn off`
-      : 'Turn on AI Auto-fill'
+  let autoFill = 'Turn on AI Auto-fill'
+  if (!summoned) {
+    autoFill = 'Summon bot to voice before enabling Auto-fill'
+  } else if (aiBanner.aiAutoEnabled) {
+    autoFill = `Auto-fill is ON ("${aiBanner.aiConfig?.prompt || 'Active'}") — click to turn off`
+  }
   const settings = aiBanner.aiConfig?.prompt
     ? `Current Auto-fill vibe: "${aiBanner.aiConfig.prompt}" (Click to edit rules)`
     : 'Auto-fill Rules & Settings'
@@ -374,7 +376,7 @@ function QueueTrackListViewInner({
   queueData,
   user,
   readOnly,
-  isChristmas,
+  theme,
   onTogglePlay,
   onSkipTo,
   onRemove,
@@ -383,7 +385,7 @@ function QueueTrackListViewInner({
   queueData: QueueListSnapshot
   user: DiscordUser | null
   readOnly: boolean
-  isChristmas: boolean
+  theme: ThemeId
   onTogglePlay: () => void
   onSkipTo: (index: number, queueId?: string) => void
   onRemove: (index: number, queueId?: string) => void
@@ -416,7 +418,7 @@ function QueueTrackListViewInner({
         })}
         {!queueData.queue.length && (
           <div className="empty-queue">
-            {isChristmas ? <SnowmanEmptyQueue /> : <ListMusic size={30} />}
+            <ThemeEmptyQueueArt theme={theme} />
             <h3>A little quiet in here.</h3>
             <p>No tracks in the queue.</p>
           </div>
@@ -440,7 +442,7 @@ export function QueueAndLyricsPanel({
   user,
   activeTab,
   isVoiceConnected,
-  isChristmas,
+  theme,
   summoned,
   queueData,
   addTrack,
@@ -450,8 +452,8 @@ export function QueueAndLyricsPanel({
 }: QueueAndLyricsPanelProps) {
   return (
     <section ref={queuePanelRef} className="queue-panel glass-surface relative" aria-label="Track queue and lyrics">
-      {isChristmas && <SnowCap drips={['18%', '76%']} />}
-      {isChristmas && <SnowmanCorner />}
+      <ThemeCardAccent theme={theme} drips={['18%', '76%']} />
+      <ThemeCornerAccent theme={theme} />
       <QueuePanelHeading
         queueLength={queueData.queue.length}
         activeTab={activeTab}
@@ -471,7 +473,7 @@ export function QueueAndLyricsPanel({
           queueData={queueData}
           user={user}
           readOnly={!isVoiceConnected}
-          isChristmas={isChristmas}
+          theme={theme}
           onTogglePlay={actions.onTogglePlay}
           onSkipTo={actions.onSkipTo}
           onRemove={actions.onRemove}

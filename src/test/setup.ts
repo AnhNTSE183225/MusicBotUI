@@ -28,6 +28,11 @@ Object.defineProperty(window, "ResizeObserver", {
   },
 });
 
+Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+  writable: true,
+  value: () => null,
+});
+
 if (typeof globalThis.localStorage?.getItem !== "function") {
   const store = new Map<string, string>();
   const memoryStorage: Storage = {

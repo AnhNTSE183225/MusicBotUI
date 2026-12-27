@@ -144,11 +144,12 @@ export function mergeAiConfigFromSse(
   user: DiscordUser | null,
 ): AIAutoQueueConfig {
   const base = prev || { enabled: false, prompt: '', count: 5, threshold: 2 }
-  const resolvedName = setByName && setByName !== 'User'
-    ? setByName
-    : base.set_by_name && base.set_by_name !== 'User'
-      ? base.set_by_name
-      : user?.global_name || user?.username || base.set_by_name
+  let resolvedName = user?.global_name || user?.username || base.set_by_name
+  if (setByName && setByName !== 'User') {
+    resolvedName = setByName
+  } else if (base.set_by_name && base.set_by_name !== 'User') {
+    resolvedName = base.set_by_name
+  }
   const resolvedAvatar = setByAvatar !== undefined && setByAvatar !== null
     ? setByAvatar
     : base.set_by_avatar || resolveDiscordAvatarUrl(user)
