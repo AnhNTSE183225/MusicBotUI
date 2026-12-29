@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface PlaylistRangeControlsProps {
   totalTracks: number;
@@ -11,10 +11,47 @@ interface PlaylistRangeControlsProps {
   disabled: boolean;
   onStartChange: (val: number) => void;
   onEndChange: (val: number) => void;
-  onApplyPreset: (count: number | 'all') => void;
+  onApplyPreset: (count: number | "all") => void;
 }
 
 const PRESET_COUNTS = [10, 25, 50] as const;
+
+function RangeNumberField({
+  id,
+  label,
+  value,
+  max,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  max: number;
+  disabled: boolean;
+  onChange: (val: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-xs text-muted-foreground whitespace-nowrap">
+        {label}
+      </label>
+      <Input
+        id={id}
+        type="number"
+        min={1}
+        max={max}
+        value={value}
+        onChange={(e) => {
+          const val = parseInt(e.target.value, 10);
+          if (!isNaN(val)) onChange(val);
+        }}
+        className="h-8 text-xs font-mono"
+        disabled={disabled}
+      />
+    </div>
+  );
+}
 
 export function PlaylistRangeControls({
   totalTracks,
@@ -44,7 +81,7 @@ export function PlaylistRangeControls({
           variant="outline"
           size="sm"
           className="h-6 px-2 text-[11px]"
-          onClick={() => onApplyPreset('all')}
+          onClick={() => onApplyPreset("all")}
         >
           All (1–{totalTracks})
         </Button>
@@ -63,42 +100,22 @@ export function PlaylistRangeControls({
       </div>
 
       <div className="grid grid-cols-2 gap-3 pt-1">
-        <div className="flex items-center gap-2">
-          <label htmlFor="start-song-input" className="text-xs text-muted-foreground whitespace-nowrap">
-            From song:
-          </label>
-          <Input
-            id="start-song-input"
-            type="number"
-            min={1}
-            max={totalTracks}
-            value={startSong}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val)) onStartChange(val);
-            }}
-            className="h-8 text-xs font-mono"
-            disabled={disabled}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="end-song-input" className="text-xs text-muted-foreground whitespace-nowrap">
-            To song:
-          </label>
-          <Input
-            id="end-song-input"
-            type="number"
-            min={1}
-            max={totalTracks}
-            value={endSong}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val)) onEndChange(val);
-            }}
-            className="h-8 text-xs font-mono"
-            disabled={disabled}
-          />
-        </div>
+        <RangeNumberField
+          id="start-song-input"
+          label="From song:"
+          value={startSong}
+          max={totalTracks}
+          disabled={disabled}
+          onChange={onStartChange}
+        />
+        <RangeNumberField
+          id="end-song-input"
+          label="To song:"
+          value={endSong}
+          max={totalTracks}
+          disabled={disabled}
+          onChange={onEndChange}
+        />
       </div>
     </div>
   );

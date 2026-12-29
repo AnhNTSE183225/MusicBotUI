@@ -1,95 +1,137 @@
-import { memo, type RefObject } from 'react'
-import { FileText, Music2, Play, RefreshCw, Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { formatTime, type LyricLine, type LyricWord, type LyricsData, type Track } from '@/types/music'
+import { memo, type RefObject } from "react";
+import { FileText, Music2, Play, RefreshCw, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  formatTime,
+  type LyricLine,
+  type LyricWord,
+  type LyricsData,
+  type Track,
+} from "@/types/music";
 
 function hasTrailingSpace(line: LyricLine, word: LyricWord, wIdx: number): boolean {
-  if (word.trailing_space !== undefined) return Boolean(word.trailing_space)
-  if (word.text.endsWith(' ')) return true
-  const words = line.words ?? []
-  if (wIdx === words.length - 1) return false
-  const nextWord = words[wIdx + 1]
+  if (word.trailing_space !== undefined) return word.trailing_space;
+  if (word.text.endsWith(" ")) return true;
+  const words = line.words ?? [];
+  if (wIdx === words.length - 1) return false;
+  const nextWord = words[wIdx + 1];
   if (nextWord && line.text) {
-    const curClean = word.text.trim()
-    const nextClean = nextWord.text.trim()
-    if (curClean && nextClean && line.text.includes(curClean + nextClean)) return false
+    const curClean = word.text.trim();
+    const nextClean = nextWord.text.trim();
+    if (curClean && nextClean && line.text.includes(curClean + nextClean)) return false;
   }
-  return true
+  return true;
 }
 
 function formatOffsetLabel(val: number): string {
-  return val >= 0 ? `+${val.toFixed(1)}s` : `${val.toFixed(1)}s`
+  return val >= 0 ? `+${val.toFixed(1)}s` : `${val.toFixed(1)}s`;
+}
+
+export interface LyricsViewSyncState {
+  lyrics: LyricsData | null;
+  lyricsLoading: boolean;
+  userOffset: number;
+  effectiveTime: number;
+  activeLineIndex: number;
+  activeLineRef: RefObject<HTMLDivElement | null>;
+  lyricsContainerRef: RefObject<HTMLDivElement | null>;
+}
+
+export interface LyricsViewActions {
+  onScroll: () => void;
+  onRefresh: () => void;
+  onSyncToLine: (line: LyricLine) => void;
+  onAdjustOffset: (delta: number) => void;
+  onResetOffset: () => void;
 }
 
 interface LyricsViewProps {
-  lyrics: LyricsData | null
-  lyricsLoading: boolean
-  stopped: boolean
-  current: Track | null
-  userOffset: number
-  effectiveTime: number
-  activeLineIndex: number
-  readOnly?: boolean
-  activeLineRef: RefObject<HTMLDivElement | null>
-  lyricsContainerRef: RefObject<HTMLDivElement | null>
-  onScroll: () => void
-  onRefresh: () => void
-  onSyncToLine: (line: LyricLine) => void
-  onAdjustOffset: (delta: number) => void
-  onResetOffset: () => void
+  stopped: boolean;
+  current: Track | null;
+  readOnly?: boolean;
+  sync: LyricsViewSyncState;
+  actions: LyricsViewActions;
 }
 
-function renderLyricWord(
-  line: LyricLine,
-  w: LyricWord,
-  wIdx: number,
-  effectiveTime: number,
-) {
-  const isSung = effectiveTime >= w.begin
-  const isSinging = effectiveTime >= w.begin && effectiveTime <= w.end
-  const space = hasTrailingSpace(line, w, wIdx)
-  let stateClass = ''
+function renderLyricWord(line: LyricLine, w: LyricWord, wIdx: number, effectiveTime: number) {
+  const isSung = effectiveTime >= w.begin;
+  const isSinging = effectiveTime >= w.begin && effectiveTime <= w.end;
+  const space = hasTrailingSpace(line, w, wIdx);
+  let stateClass = "";
   if (isSinging) {
-    stateClass = 'is-singing'
+    stateClass = "is-singing";
   } else if (isSung) {
-    stateClass = 'is-sung'
+    stateClass = "is-sung";
   }
   return (
-    <span key={wIdx} className={`lyrics-word ${stateClass} ${space ? 'has-space' : ''}`}>
+    <span key={wIdx} className={`lyrics-word ${stateClass} ${space ? "has-space" : ""}`}>
       {w.text.trim()}
     </span>
-  )
+  );
+}
+
+function LyricLineItem({
+  line,
+  isActive,
+  effectiveTime,
+  activeLineRef,
+  onSyncToLine,
+}: {
+  line: LyricLine;
+  isActive: boolean;
+  effectiveTime: number;
+  activeLineRef: RefObject<HTMLDivElement | null>;
+  onSyncToLine: (line: LyricLine) => void;
+}) {
+  return (
+    <div
+      ref={isActive ? activeLineRef : null}
+      className={`lyrics-line ${isActive ? "is-active" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSyncToLine(line)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSyncToLine(line);
+        }
+      }}
+      aria-label={`Lyric line: ${line.text}. Click to sync playback.`}
+    >
+      <span className="lyrics-line-text">
+        {line.words && line.words.length > 0
+          ? line.words.map((w, wIdx) => renderLyricWord(line, w, wIdx, effectiveTime))
+          : line.text}
+      </span>
+      <span className="lyrics-line-sync-badge" aria-hidden="true">
+        <Play size={9} className="fill-current" />
+        <span>{formatTime(line.begin)}</span>
+      </span>
+    </div>
+  );
 }
 
 function LyricsContent({
-  lyrics,
-  lyricsLoading,
   stopped,
   current,
-  effectiveTime,
-  activeLineIndex,
-  activeLineRef,
+  sync,
   onRefresh,
   onSyncToLine,
 }: {
-  lyrics: LyricsData | null
-  lyricsLoading: boolean
-  stopped: boolean
-  current: Track | null
-  effectiveTime: number
-  activeLineIndex: number
-  activeLineRef: RefObject<HTMLDivElement | null>
-  onRefresh: () => void
-  onSyncToLine: (line: LyricLine) => void
+  stopped: boolean;
+  current: Track | null;
+  sync: LyricsViewSyncState;
+  onRefresh: () => void;
+  onSyncToLine: (line: LyricLine) => void;
 }) {
-  if (lyricsLoading) {
+  if (sync.lyricsLoading) {
     return (
       <div className="empty-queue">
         <Music2 size={26} className="animate-spin text-primary" />
         <h3>Loading lyrics...</h3>
         <p>Searching synchronized lyrics</p>
       </div>
-    )
+    );
   }
   if (stopped || !current) {
     return (
@@ -98,105 +140,77 @@ function LyricsContent({
         <h3>Nothing playing</h3>
         <p>Start a song to see synchronized lyrics.</p>
       </div>
-    )
+    );
   }
-  if (!lyrics || !Array.isArray(lyrics.lines) || !lyrics.lines.length) {
+  if (!sync.lyrics || !Array.isArray(sync.lyrics.lines) || !sync.lyrics.lines.length) {
     return (
       <div className="empty-queue">
         <FileText size={26} />
         <h3>No lyrics found</h3>
         <p>No synchronized lyrics match this recording.</p>
-        <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={onRefresh} disabled={lyricsLoading}>
-          <RefreshCw size={13} className={`mr-1.5 ${lyricsLoading ? 'animate-spin' : ''}`} />
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 text-xs"
+          onClick={onRefresh}
+          disabled={sync.lyricsLoading}
+        >
+          <RefreshCw size={13} className={`mr-1.5 ${sync.lyricsLoading ? "animate-spin" : ""}`} />
           Check again
         </Button>
       </div>
-    )
+    );
   }
   return (
     <>
-      {lyrics.lines.map((line, idx) => {
-        const isActive = idx === activeLineIndex
-        return (
-          <div
-            key={idx}
-            ref={isActive ? activeLineRef : null}
-            className={`lyrics-line ${isActive ? 'is-active' : ''}`}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSyncToLine(line)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onSyncToLine(line)
-              }
-            }}
-            aria-label={`Lyric line: ${line.text}. Click to sync playback.`}
-          >
-            <span className="lyrics-line-text">
-              {line.words && line.words.length > 0
-                ? line.words.map((w, wIdx) => renderLyricWord(line, w, wIdx, effectiveTime))
-                : line.text}
-            </span>
-            <span className="lyrics-line-sync-badge" aria-hidden="true">
-              <Play size={9} className="fill-current" />
-              <span>{formatTime(line.begin)}</span>
-            </span>
-          </div>
-        )
-      })}
+      {sync.lyrics.lines.map((line, idx) => (
+        <LyricLineItem
+          key={idx}
+          line={line}
+          isActive={idx === sync.activeLineIndex}
+          effectiveTime={sync.effectiveTime}
+          activeLineRef={sync.activeLineRef}
+          onSyncToLine={onSyncToLine}
+        />
+      ))}
     </>
-  )
+  );
 }
 
 export const LyricsView = memo(function LyricsView({
-  lyrics,
-  lyricsLoading,
   stopped,
   current,
-  userOffset,
-  effectiveTime,
-  activeLineIndex,
   readOnly = false,
-  activeLineRef,
-  lyricsContainerRef,
-  onScroll,
-  onRefresh,
-  onSyncToLine,
-  onAdjustOffset,
-  onResetOffset,
+  sync,
+  actions,
 }: LyricsViewProps) {
-  const netOffset = userOffset - (lyrics?.intro_offset || 0)
+  const netOffset = sync.userOffset - (sync.lyrics?.intro_offset || 0);
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <div className="lyrics-view-shell">
-        <div className="lyrics-view" ref={lyricsContainerRef} onScroll={onScroll}>
+        <div className="lyrics-view" ref={sync.lyricsContainerRef} onScroll={actions.onScroll}>
           <LyricsContent
-            lyrics={lyrics}
-            lyricsLoading={lyricsLoading}
             stopped={stopped}
             current={current}
-            effectiveTime={effectiveTime}
-            activeLineIndex={activeLineIndex}
-            activeLineRef={activeLineRef}
-            onRefresh={onRefresh}
-            onSyncToLine={onSyncToLine}
+            sync={sync}
+            onRefresh={actions.onRefresh}
+            onSyncToLine={actions.onSyncToLine}
           />
         </div>
       </div>
 
-      {lyrics && (
+      {sync.lyrics && (
         <div className="lyrics-sync-bar">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span>
-              Sync Offset:{' '}
+              Sync Offset:{" "}
               <strong className="text-foreground font-mono">{formatOffsetLabel(netOffset)}</strong>
-              {lyrics.intro_offset ? (
+              {sync.lyrics.intro_offset ? (
                 <span className="text-[11px] text-muted-foreground/80 font-mono ml-1.5">
-                  {userOffset !== 0
-                    ? `(Manual: ${formatOffsetLabel(userOffset)}, MV intro: ${lyrics.intro_offset.toFixed(1)}s)`
-                    : `(incl. ${lyrics.intro_offset.toFixed(1)}s MV intro)`}
+                  {sync.userOffset !== 0
+                    ? `(Manual: ${formatOffsetLabel(sync.userOffset)}, MV intro: ${sync.lyrics.intro_offset.toFixed(1)}s)`
+                    : `(incl. ${sync.lyrics.intro_offset.toFixed(1)}s MV intro)`}
                 </span>
               ) : null}
             </span>
@@ -205,15 +219,45 @@ export const LyricsView = memo(function LyricsView({
               <span>Click any line to sync</span>
             </span>
           </div>
-          <div className="lyrics-sync-controls" title={readOnly ? 'Join voice to control' : undefined}>
-            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={() => onAdjustOffset(-0.5)}>-0.5s</Button>
-            {userOffset !== 0 && (
-              <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={onResetOffset}>Reset</Button>
+          <div
+            className="lyrics-sync-controls"
+            title={readOnly ? "Join voice to control" : undefined}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-[11px]"
+              disabled={readOnly}
+              title={readOnly ? "Join voice to control" : undefined}
+              onClick={() => actions.onAdjustOffset(-0.5)}
+            >
+              -0.5s
+            </Button>
+            {sync.userOffset !== 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 px-1.5 text-[11px]"
+                disabled={readOnly}
+                title={readOnly ? "Join voice to control" : undefined}
+                onClick={actions.onResetOffset}
+              >
+                Reset
+              </Button>
             )}
-            <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" disabled={readOnly} title={readOnly ? 'Join voice to control' : undefined} onClick={() => onAdjustOffset(0.5)}>+0.5s</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-[11px]"
+              disabled={readOnly}
+              title={readOnly ? "Join voice to control" : undefined}
+              onClick={() => actions.onAdjustOffset(0.5)}
+            >
+              +0.5s
+            </Button>
           </div>
         </div>
       )}
     </div>
-  )
-})
+  );
+});

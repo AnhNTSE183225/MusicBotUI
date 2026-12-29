@@ -2,12 +2,49 @@
  * Utilities for analyzing and handling YouTube URLs and playlists on the frontend.
  */
 
+const YOUTUBE_HOST_RE = /(?:youtube\.com|youtu\.be)/i;
+const YOUTUBE_URL_IN_TEXT_RE =
+  /https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^\s"']+/i;
+const YOUTUBE_HREF_RE =
+  /href=["'](https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^"']+)["']/i;
+
+function parseUrlSafely(raw: string): URL | null {
+  try {
+    const withProtocol =
+      raw.startsWith("http://") || raw.startsWith("https://") ? raw : `https://${raw}`;
+    return new URL(withProtocol);
+  } catch {
+    return null;
+  }
+}
+
+function isPrivatePlaylistId(listId: string): boolean {
+  const upper = listId.toUpperCase();
+  return upper.startsWith("LL") || upper.startsWith("WL");
+}
+
+function extractVideoIdFromUrl(urlObj: URL): string | null {
+  const paramId = urlObj.searchParams.get("v");
+  if (paramId) return paramId;
+
+  if (urlObj.hostname.toLowerCase().includes("youtu.be")) {
+    return urlObj.pathname.replace(/^\/+/, "").split("/")[0] || null;
+  }
+
+  for (const prefix of ["/embed/", "/shorts/"]) {
+    if (urlObj.pathname.includes(prefix)) {
+      return urlObj.pathname.split(prefix)[1]?.split("/")[0] || null;
+    }
+  }
+  return null;
+}
+
 export function optimizeThumbnailUrl(url: string | null | undefined): string {
-  if (!url) return '';
+  if (!url) return "";
   const trimmed = url.trim();
-  if (trimmed.includes('i.ytimg.com/vi/') || trimmed.includes('img.youtube.com/vi/')) {
-    if (trimmed.includes('/hqdefault.jpg')) {
-      return trimmed.replace('/hqdefault.jpg', '/maxresdefault.jpg');
+  if (trimmed.includes("i.ytimg.com/vi/") || trimmed.includes("img.youtube.com/vi/")) {
+    if (trimmed.includes("/hqdefault.jpg")) {
+      return trimmed.replace("/hqdefault.jpg", "/maxresdefault.jpg");
     }
   }
   return trimmed;
@@ -18,68 +55,51 @@ export function optimizeThumbnailUrl(url: string | null | undefined): string {
  * Avoids decoding 1280×720 maxresdefault JPEGs for tiny thumbnails and prevents 404 fallbacks.
  */
 export function optimizeSmallThumbnailUrl(url: string | null | undefined): string {
-  if (!url) return '';
+  if (!url) return "";
   const trimmed = url.trim();
-  if (trimmed.includes('i.ytimg.com/vi/') || trimmed.includes('img.youtube.com/vi/')) {
+  if (trimmed.includes("i.ytimg.com/vi/") || trimmed.includes("img.youtube.com/vi/")) {
     return trimmed
-      .replace('/maxresdefault.jpg', '/mqdefault.jpg')
-      .replace('/sddefault.jpg', '/mqdefault.jpg')
-      .replace('/hqdefault.jpg', '/mqdefault.jpg');
+      .replace("/maxresdefault.jpg", "/mqdefault.jpg")
+      .replace("/sddefault.jpg", "/mqdefault.jpg")
+      .replace("/hqdefault.jpg", "/mqdefault.jpg");
   }
   return trimmed;
 }
 
 export function isYouTubePlaylistUrl(query: string): boolean {
-  if (!query || typeof query !== 'string') return false;
+  if (!query || typeof query !== "string") return false;
   const trimmed = query.trim();
 
-  // Quick check: must mention youtube or youtu.be and have a list param
-  if (!/(?:youtube\.com|youtu\.be)/i.test(trimmed) || !/[?&]list=/i.test(trimmed)) {
+  if (!YOUTUBE_HOST_RE.test(trimmed) || !/[?&]list=/i.test(trimmed)) {
     return false;
   }
 
-  try {
-    const urlObj = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`);
-    const listId = urlObj.searchParams.get('list');
-    if (!listId) return false;
-
-    // LL (Liked Videos) and WL (Watch Later) are private and require user login on YouTube
-    const upperListId = listId.toUpperCase();
-    if (upperListId.startsWith('LL') || upperListId.startsWith('WL')) {
-      return false;
-    }
-
-    return true;
-  } catch {
-    // Regex fallback if URL constructor fails on unconventional inputs
-    const match = trimmed.match(/[?&]list=([^&#]+)/i);
-    if (match && match[1]) {
-      const listId = match[1].toUpperCase();
-      return !listId.startsWith('LL') && !listId.startsWith('WL');
-    }
-    return false;
+  const urlObj = parseUrlSafely(trimmed);
+  if (urlObj) {
+    const listId = urlObj.searchParams.get("list");
+    return Boolean(listId && !isPrivatePlaylistId(listId));
   }
+
+  const match = trimmed.match(/[?&]list=([^&#]+)/i);
+  return Boolean(match?.[1] && !isPrivatePlaylistId(match[1]));
 }
 
 export function cleanPlaylistUrl(query: string): string {
-  if (!query) return '';
+  if (!query) return "";
   const trimmed = query.trim();
-  try {
-    const urlObj = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`);
-    const listId = urlObj.searchParams.get('list');
-    const videoId = urlObj.searchParams.get('v');
+  const urlObj = parseUrlSafely(trimmed);
+  if (!urlObj) return trimmed;
 
-    if (!listId) return trimmed;
+  const listId = urlObj.searchParams.get("list");
+  const videoId = urlObj.searchParams.get("v");
+  if (!listId) return trimmed;
 
-    // YouTube Mixes (RD...) need the video parameter to anchor the radio mix
-    if (listId.toUpperCase().startsWith('RD') && videoId) {
-      return `https://www.youtube.com/watch?v=${videoId}&list=${listId}`;
-    }
-
-    return `https://www.youtube.com/playlist?list=${listId}`;
-  } catch {
-    return trimmed;
+  // YouTube Mixes (RD...) need the video parameter to anchor the radio mix
+  if (listId.toUpperCase().startsWith("RD") && videoId) {
+    return `https://www.youtube.com/watch?v=${videoId}&list=${listId}`;
   }
+
+  return `https://www.youtube.com/playlist?list=${listId}`;
 }
 
 /**
@@ -87,101 +107,86 @@ export function cleanPlaylistUrl(query: string): string {
  * so normal paste/submit ignores the playlist and adds only the single song.
  */
 export function stripPlaylistFromUrl(query: string): string {
-  if (!query || typeof query !== 'string') return '';
+  if (!query || typeof query !== "string") return "";
   const trimmed = query.trim();
 
-  if (!/(?:youtube\.com|youtu\.be)/i.test(trimmed)) {
+  if (!YOUTUBE_HOST_RE.test(trimmed)) {
     return trimmed;
   }
 
-  try {
-    const urlObj = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`);
-    let videoId = urlObj.searchParams.get('v');
-
-    if (!videoId && urlObj.hostname.toLowerCase().includes('youtu.be')) {
-      const parts = urlObj.pathname.replace(/^\/+/, '').split('/');
-      if (parts[0]) videoId = parts[0];
-    } else if (!videoId && urlObj.pathname.includes('/embed/')) {
-      const parts = urlObj.pathname.split('/embed/')[1]?.split('/');
-      if (parts?.[0]) videoId = parts[0];
-    } else if (!videoId && urlObj.pathname.includes('/shorts/')) {
-      const parts = urlObj.pathname.split('/shorts/')[1]?.split('/');
-      if (parts?.[0]) videoId = parts[0];
-    }
-
-    if (videoId) {
-      return `https://www.youtube.com/watch?v=${videoId}`;
-    }
-
-    return trimmed;
-  } catch {
-    // Regex fallback for watch?v=...&list=...
-    const vMatch = trimmed.match(/[?&]v=([^&#]+)/i);
-    if (vMatch && vMatch[1]) {
-      return `https://www.youtube.com/watch?v=${vMatch[1]}`;
-    }
-    return trimmed;
+  const urlObj = parseUrlSafely(trimmed);
+  if (urlObj) {
+    const videoId = extractVideoIdFromUrl(urlObj);
+    return videoId ? `https://www.youtube.com/watch?v=${videoId}` : trimmed;
   }
+
+  const vMatch = trimmed.match(/[?&]v=([^&#]+)/i);
+  return vMatch?.[1] ? `https://www.youtube.com/watch?v=${vMatch[1]}` : trimmed;
 }
+
 /**
  * Detects if a URL or string is a valid YouTube or YouTube Music link.
  */
 export function isYouTubeUrl(query: string): boolean {
-  if (!query || typeof query !== 'string') return false;
+  if (!query || typeof query !== "string") return false;
   const trimmed = query.trim();
   return /^(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/\S+$/i.test(trimmed);
+}
+
+function readDragPayload(dataTransfer: Pick<DataTransfer, "getData">, mimeType: string): string {
+  try {
+    return dataTransfer.getData(mimeType);
+  } catch {
+    return "";
+  }
+}
+
+function extractFromUriList(uriList: string): string | null {
+  if (!uriList) return null;
+  for (const line of uriList.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.startsWith("#") && isYouTubeUrl(trimmed)) {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
+function extractFromPlainText(plainText: string): string | null {
+  if (!plainText) return null;
+  const trimmed = plainText.trim();
+  if (isYouTubeUrl(trimmed)) return trimmed;
+  return plainText.match(YOUTUBE_URL_IN_TEXT_RE)?.[0] ?? null;
+}
+
+function extractFromHtml(html: string): string | null {
+  if (!html) return null;
+  return html.match(YOUTUBE_HREF_RE)?.[1] ?? html.match(YOUTUBE_URL_IN_TEXT_RE)?.[0] ?? null;
 }
 
 /**
  * Extracts a YouTube URL from a drag-and-drop DataTransfer object.
  * Supports text/uri-list, text/plain, and text/html drag payloads.
  */
-export function extractYouTubeUrlFromDataTransfer(dataTransfer: DataTransfer | null): string | null {
+export function extractYouTubeUrlFromDataTransfer(
+  dataTransfer: Pick<DataTransfer, "getData"> | null,
+): string | null {
   if (!dataTransfer) return null;
 
-  // 1. Try text/uri-list (standard for dragging links and tabs)
-  try {
-    const uriList = dataTransfer.getData('text/uri-list');
-    if (uriList) {
-      const lines = uriList.split(/\r?\n/);
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed && !trimmed.startsWith('#') && isYouTubeUrl(trimmed)) {
-          return trimmed;
-        }
-      }
-    }
-  } catch {}
+  return (
+    extractFromUriList(readDragPayload(dataTransfer, "text/uri-list")) ??
+    extractFromPlainText(readDragPayload(dataTransfer, "text/plain")) ??
+    extractFromHtml(readDragPayload(dataTransfer, "text/html"))
+  );
+}
 
-  // 2. Try text/plain (plain text drag or URL copy)
-  try {
-    const plainText = dataTransfer.getData('text/plain');
-    if (plainText) {
-      const trimmed = plainText.trim();
-      if (isYouTubeUrl(trimmed)) {
-        return trimmed;
-      }
-      const match = plainText.match(/https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^\s"']+/i);
-      if (match) {
-        return match[0];
-      }
-    }
-  } catch {}
+export const YOUTUBE_PLACEHOLDER_MAX_WIDTH = 120;
 
-  // 3. Try text/html (dragged rich anchor tags or web elements)
-  try {
-    const html = dataTransfer.getData('text/html');
-    if (html) {
-      const hrefMatch = html.match(/href=["'](https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^"']+)["']/i);
-      if (hrefMatch) {
-        return hrefMatch[1];
-      }
-      const textMatch = html.match(/https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/[^\s"']+/i);
-      if (textMatch) {
-        return textMatch[0];
-      }
-    }
-  } catch {}
-
-  return null;
+export function resolveYoutubeFallbackSrc(src: string): string | null {
+  if (!src.includes("/maxresdefault.")) {
+    return null;
+  }
+  return src
+    .replace("/vi_webp/", "/vi/")
+    .replace(/\/maxresdefault\.(?:jpg|webp)/, "/hqdefault.jpg");
 }

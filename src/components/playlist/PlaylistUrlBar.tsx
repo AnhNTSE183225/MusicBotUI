@@ -1,7 +1,7 @@
-import { Loader2, Plus, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { isYouTubePlaylistUrl } from '@/lib/youtube'
+import { Loader2, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { isYouTubePlaylistUrl } from "@/lib/youtube";
 
 interface PlaylistUrlBarProps {
   url: string;
@@ -29,7 +29,7 @@ export function PlaylistUrlBar({
           value={url}
           onChange={(e) => onChange(e.target.value)}
           onPaste={(e) => {
-            const pasted = e.clipboardData?.getData('text')?.trim();
+            const pasted = e.clipboardData?.getData("text")?.trim();
             if (pasted && isYouTubePlaylistUrl(pasted)) {
               e.preventDefault();
               onChange(pasted);
@@ -37,7 +37,7 @@ export function PlaylistUrlBar({
             }
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (e.key === "Enter") {
               e.preventDefault();
               onFetch(url.trim());
             }
@@ -91,16 +91,18 @@ export function PlaylistModalFooter({
   onCancel,
   onAdd,
 }: PlaylistModalFooterProps) {
-  let footerText = 'Paste a playlist URL to start';
+  let footerText = "Paste a playlist URL to start";
   if (!isVoiceConnected) {
-    footerText = 'Join a voice channel first to queue tracks.';
+    footerText = "Join a voice channel first to queue tracks.";
   } else if (hasPreview) {
     footerText = `Will add ${selectedCount} song(s) to queue`;
   }
 
   return (
     <div className="flex items-center justify-between pt-2 border-t border-border mt-auto">
-      <span className={`text-xs ${isVoiceConnected ? 'text-muted-foreground' : 'text-amber-500 font-medium'}`}>
+      <span
+        className={`text-xs ${isVoiceConnected ? "text-muted-foreground" : "text-amber-500 font-medium"}`}
+      >
         {footerText}
       </span>
       <div className="flex items-center gap-2">
@@ -129,7 +131,7 @@ export function PlaylistModalFooter({
           ) : (
             <>
               <Plus size={14} />
-              Add {selectedCount > 0 ? `${selectedCount} songs` : 'to Queue'}
+              Add {selectedCount > 0 ? `${selectedCount} songs` : "to Queue"}
             </>
           )}
         </Button>

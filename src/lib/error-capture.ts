@@ -15,10 +15,14 @@ function record(error: unknown) {
 const CAUSE_DEPTH_LIMIT = 5;
 const DESCRIPTION_LENGTH_LIMIT = 8_000;
 
-export function describeError(error: unknown): string {
+function describeError(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
-  for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current !== null && current !== undefined; depth++) {
+  for (
+    let depth = 0;
+    depth < CAUSE_DEPTH_LIMIT && current !== null && current !== undefined;
+    depth++
+  ) {
     if (!(current instanceof Error)) {
       parts.push(typeof current === "string" ? current : safeStringify(current));
       break;
@@ -32,7 +36,8 @@ export function describeError(error: unknown): string {
 }
 
 function describeStatus(error: Error): string {
-  const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
+  const status = "status" in error ? Reflect.get(error, "status") : undefined;
+  const statusCode = "statusCode" in error ? Reflect.get(error, "statusCode") : undefined;
   const value = status ?? statusCode;
   return typeof value === "number" ? ` (status ${value})` : "";
 }
@@ -56,7 +61,8 @@ export function isAbortedError(error: unknown): boolean {
   if (!error) return false;
   if (error instanceof Error) {
     const code = "code" in error ? (error as { code?: unknown }).code : undefined;
-    if (error.message === "aborted" || error.name === "AbortError" || code === "ECONNRESET") return true;
+    if (error.message === "aborted" || error.name === "AbortError" || code === "ECONNRESET")
+      return true;
     if (error.cause && isAbortedError(error.cause)) return true;
   }
   return false;
@@ -76,10 +82,8 @@ console.error = (...args: unknown[]) => {
 };
 
 if (typeof globalThis.addEventListener === "function") {
-  globalThis.addEventListener("error", (event) => record((event as ErrorEvent).error ?? event));
-  globalThis.addEventListener("unhandledrejection", (event) =>
-    record((event as PromiseRejectionEvent).reason),
-  );
+  globalThis.addEventListener("error", (event) => record(event.error ?? event));
+  globalThis.addEventListener("unhandledrejection", (event) => record(event.reason));
 }
 
 export function consumeLastCapturedError(): unknown {

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 export interface MarqueeTextProps {
   text: string;
@@ -6,7 +13,7 @@ export interface MarqueeTextProps {
   contentClassName?: string;
   style?: CSSProperties;
   speed?: number; // Pixels per second
-  active?: boolean;
+  active?: boolean | undefined;
   hoverOnly?: boolean;
   as?: "div" | "span";
   children?: ReactNode;
@@ -22,50 +29,61 @@ export function MarqueeText({
   hoverOnly = false,
   as = "div",
 }: MarqueeTextProps) {
-  const containerRef = useRef<HTMLDivElement | HTMLSpanElement>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLSpanElement>(null);
   const [overflowDistance, setOverflowDistance] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
+  const setContainerNode = useCallback((node: HTMLElement | null) => {
+    containerRef.current = node;
+  }, []);
+
   useEffect(() => {
+    if (!text) {
+      return undefined;
+    }
     const updateOverflow = () => {
       const container = containerRef.current;
       const content = contentRef.current;
       if (!container || !content) return;
 
       const diff = content.scrollWidth - container.clientWidth;
-      if (diff > 4) {
-        setOverflowDistance(diff);
-      } else {
-        setOverflowDistance(0);
-      }
+      setOverflowDistance(diff > 4 ? diff : 0);
     };
 
-    updateOverflow();
+    const rafId = window.requestAnimationFrame(updateOverflow);
 
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return () => window.cancelAnimationFrame(rafId);
+    }
 
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(updateOverflow);
       observer.observe(container);
-      return () => observer.disconnect();
-    } else {
-      window.addEventListener("resize", updateOverflow);
-      return () => window.removeEventListener("resize", updateOverflow);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        observer.disconnect();
+      };
     }
+    window.addEventListener("resize", updateOverflow);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updateOverflow);
+    };
   }, [text]);
 
-  const isOverflowing = overflowDistance > 0;
+  const effectiveOverflow = text ? overflowDistance : 0;
+  const isOverflowing = effectiveOverflow > 0;
   const shouldAnimate = isOverflowing && active && (!hoverOnly || isHovered);
 
   // Time to scroll across distance at `speed` px/sec, with 20% pause at each end
-  const scrollSeconds = overflowDistance / speed;
+  const scrollSeconds = effectiveOverflow / speed;
   const duration = Math.max(5, Math.round(scrollSeconds / 0.55));
 
-  const dynamicStyle: CSSProperties & Record<string, string> = {
+  const dynamicStyle: CSSProperties & { "--marquee-dist": string; "--marquee-dur": string } = {
     ...style,
-    "--marquee-dist": `${overflowDistance}px`,
+    "--marquee-dist": `${effectiveOverflow}px`,
     "--marquee-dur": `${duration}s`,
   };
 
@@ -85,14 +103,14 @@ export function MarqueeText({
 
   if (as === "span") {
     return (
-      <span ref={containerRef as React.RefObject<HTMLSpanElement>} {...sharedProps}>
+      <span ref={setContainerNode} {...sharedProps}>
         {innerContent}
       </span>
     );
   }
 
   return (
-    <div ref={containerRef as React.RefObject<HTMLDivElement>} {...sharedProps}>
+    <div ref={setContainerNode} {...sharedProps}>
       {innerContent}
     </div>
   );

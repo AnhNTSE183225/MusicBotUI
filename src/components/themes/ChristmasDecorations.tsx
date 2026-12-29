@@ -1,70 +1,60 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from "react";
+import { useDocumentHidden } from "@/lib/theme";
 
 interface SnowFlakeSpec {
-  left: string
-  size: number
-  duration: string
-  delay: string
-  drift: string
-  opacity: number
+  left: string;
+  size: number;
+  duration: string;
+  delay: string;
+  drift: string;
+  opacity: number;
 }
 
 // Fixed deterministic array of 36 lightweight CSS transform-only flakes (zero blur, zero emoji).
 const SNOW_FLAKES: readonly SnowFlakeSpec[] = [
-  { left: '2%', size: 4, duration: '14s', delay: '-2s', drift: '18px', opacity: 0.45 },
-  { left: '6%', size: 6, duration: '18s', delay: '-7s', drift: '-22px', opacity: 0.35 },
-  { left: '10%', size: 3, duration: '12s', delay: '-4s', drift: '14px', opacity: 0.5 },
-  { left: '14%', size: 5, duration: '16s', delay: '-11s', drift: '-16px', opacity: 0.4 },
-  { left: '18%', size: 3, duration: '13s', delay: '-1s', drift: '20px', opacity: 0.32 },
-  { left: '22%', size: 7, duration: '21s', delay: '-9s', drift: '-24px', opacity: 0.28 },
-  { left: '26%', size: 4, duration: '15s', delay: '-6s', drift: '12px', opacity: 0.44 },
-  { left: '30%', size: 5, duration: '17s', delay: '-13s', drift: '-18px', opacity: 0.36 },
-  { left: '34%', size: 3, duration: '11s', delay: '-3s', drift: '16px', opacity: 0.48 },
-  { left: '38%', size: 6, duration: '19s', delay: '-10s', drift: '-20px', opacity: 0.3 },
-  { left: '42%', size: 4, duration: '14s', delay: '-5s', drift: '22px', opacity: 0.42 },
-  { left: '46%', size: 3, duration: '12s', delay: '-8s', drift: '-12px', opacity: 0.38 },
-  { left: '50%', size: 5, duration: '16s', delay: '-2s', drift: '18px', opacity: 0.44 },
-  { left: '54%', size: 4, duration: '15s', delay: '-12s', drift: '-16px', opacity: 0.35 },
-  { left: '58%', size: 6, duration: '20s', delay: '-6s', drift: '20px', opacity: 0.28 },
-  { left: '62%', size: 3, duration: '13s', delay: '-9s', drift: '-14px', opacity: 0.46 },
-  { left: '66%', size: 5, duration: '17s', delay: '-1s', drift: '16px', opacity: 0.34 },
-  { left: '70%', size: 4, duration: '14s', delay: '-14s', drift: '-22px', opacity: 0.4 },
-  { left: '74%', size: 7, duration: '22s', delay: '-4s', drift: '24px', opacity: 0.26 },
-  { left: '78%', size: 3, duration: '11s', delay: '-7s', drift: '-14px', opacity: 0.48 },
-  { left: '82%', size: 5, duration: '16s', delay: '-11s', drift: '18px', opacity: 0.38 },
-  { left: '86%', size: 4, duration: '13s', delay: '-3s', drift: '-18px', opacity: 0.42 },
-  { left: '90%', size: 6, duration: '19s', delay: '-8s', drift: '20px', opacity: 0.32 },
-  { left: '94%', size: 3, duration: '12s', delay: '-5s', drift: '-16px', opacity: 0.45 },
-  { left: '97%', size: 5, duration: '17s', delay: '-10s', drift: '14px', opacity: 0.36 },
-  { left: '4%', size: 3, duration: '15s', delay: '-12s', drift: '-12px', opacity: 0.3 },
-  { left: '16%', size: 4, duration: '18s', delay: '-3s', drift: '22px', opacity: 0.34 },
-  { left: '28%', size: 5, duration: '16s', delay: '-14s', drift: '-18px', opacity: 0.38 },
-  { left: '40%', size: 3, duration: '13s', delay: '-6s', drift: '14px', opacity: 0.4 },
-  { left: '52%', size: 6, duration: '20s', delay: '-11s', drift: '-20px', opacity: 0.27 },
-  { left: '64%', size: 4, duration: '14s', delay: '-2s', drift: '18px', opacity: 0.38 },
-  { left: '76%', size: 5, duration: '17s', delay: '-9s', drift: '-14px', opacity: 0.34 },
-  { left: '88%', size: 3, duration: '12s', delay: '-4s', drift: '16px', opacity: 0.46 },
-  { left: '20%', size: 4, duration: '19s', delay: '-15s', drift: '-20px', opacity: 0.3 },
-  { left: '60%', size: 3, duration: '14s', delay: '-7s', drift: '12px', opacity: 0.42 },
-  { left: '80%', size: 6, duration: '21s', delay: '-13s', drift: '-22px', opacity: 0.26 },
-]
+  { left: "2%", size: 4, duration: "14s", delay: "-2s", drift: "18px", opacity: 0.45 },
+  { left: "6%", size: 6, duration: "18s", delay: "-7s", drift: "-22px", opacity: 0.35 },
+  { left: "10%", size: 3, duration: "12s", delay: "-4s", drift: "14px", opacity: 0.5 },
+  { left: "14%", size: 5, duration: "16s", delay: "-11s", drift: "-16px", opacity: 0.4 },
+  { left: "18%", size: 3, duration: "13s", delay: "-1s", drift: "20px", opacity: 0.32 },
+  { left: "22%", size: 7, duration: "21s", delay: "-9s", drift: "-24px", opacity: 0.28 },
+  { left: "26%", size: 4, duration: "15s", delay: "-6s", drift: "12px", opacity: 0.44 },
+  { left: "30%", size: 5, duration: "17s", delay: "-13s", drift: "-18px", opacity: 0.36 },
+  { left: "34%", size: 3, duration: "11s", delay: "-3s", drift: "16px", opacity: 0.48 },
+  { left: "38%", size: 6, duration: "19s", delay: "-10s", drift: "-20px", opacity: 0.3 },
+  { left: "42%", size: 4, duration: "14s", delay: "-5s", drift: "22px", opacity: 0.42 },
+  { left: "46%", size: 3, duration: "12s", delay: "-8s", drift: "-12px", opacity: 0.38 },
+  { left: "50%", size: 5, duration: "16s", delay: "-2s", drift: "18px", opacity: 0.44 },
+  { left: "54%", size: 4, duration: "15s", delay: "-12s", drift: "-16px", opacity: 0.35 },
+  { left: "58%", size: 6, duration: "20s", delay: "-6s", drift: "20px", opacity: 0.28 },
+  { left: "62%", size: 3, duration: "13s", delay: "-9s", drift: "-14px", opacity: 0.46 },
+  { left: "66%", size: 5, duration: "17s", delay: "-1s", drift: "16px", opacity: 0.34 },
+  { left: "70%", size: 4, duration: "14s", delay: "-14s", drift: "-22px", opacity: 0.4 },
+  { left: "74%", size: 7, duration: "22s", delay: "-4s", drift: "24px", opacity: 0.26 },
+  { left: "78%", size: 3, duration: "11s", delay: "-7s", drift: "-14px", opacity: 0.48 },
+  { left: "82%", size: 5, duration: "16s", delay: "-11s", drift: "18px", opacity: 0.38 },
+  { left: "86%", size: 4, duration: "13s", delay: "-3s", drift: "-18px", opacity: 0.42 },
+  { left: "90%", size: 6, duration: "19s", delay: "-8s", drift: "20px", opacity: 0.32 },
+  { left: "94%", size: 3, duration: "12s", delay: "-5s", drift: "-16px", opacity: 0.45 },
+  { left: "97%", size: 5, duration: "17s", delay: "-10s", drift: "14px", opacity: 0.36 },
+  { left: "4%", size: 3, duration: "15s", delay: "-12s", drift: "-12px", opacity: 0.3 },
+  { left: "16%", size: 4, duration: "18s", delay: "-3s", drift: "22px", opacity: 0.34 },
+  { left: "28%", size: 5, duration: "16s", delay: "-14s", drift: "-18px", opacity: 0.38 },
+  { left: "40%", size: 3, duration: "13s", delay: "-6s", drift: "14px", opacity: 0.4 },
+  { left: "52%", size: 6, duration: "20s", delay: "-11s", drift: "-20px", opacity: 0.27 },
+  { left: "64%", size: 4, duration: "14s", delay: "-2s", drift: "18px", opacity: 0.38 },
+  { left: "76%", size: 5, duration: "17s", delay: "-9s", drift: "-14px", opacity: 0.34 },
+  { left: "88%", size: 3, duration: "12s", delay: "-4s", drift: "16px", opacity: 0.46 },
+  { left: "20%", size: 4, duration: "19s", delay: "-15s", drift: "-20px", opacity: 0.3 },
+  { left: "60%", size: 3, duration: "14s", delay: "-7s", drift: "12px", opacity: 0.42 },
+  { left: "80%", size: 6, duration: "21s", delay: "-13s", drift: "-22px", opacity: 0.26 },
+];
 
 export const FallingSnow = memo(function FallingSnow() {
-  const [hidden, setHidden] = useState(false)
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const sync = () => setHidden(document.hidden)
-    sync()
-    document.addEventListener('visibilitychange', sync)
-    return () => document.removeEventListener('visibilitychange', sync)
-  }, [])
+  const hidden = useDocumentHidden();
 
   return (
-    <div
-      className={`xmas-snow-layer${hidden ? ' is-paused' : ''}`}
-      aria-hidden="true"
-    >
+    <div className={`xmas-snow-layer${hidden ? " is-paused" : ""}`} aria-hidden="true">
       {SNOW_FLAKES.map((f, i) => (
         <span
           key={i}
@@ -76,22 +66,22 @@ export const FallingSnow = memo(function FallingSnow() {
             opacity: f.opacity,
             animationDuration: f.duration,
             animationDelay: f.delay,
-            ['--xmas-drift' as string]: f.drift,
+            ["--xmas-drift" as string]: f.drift,
           }}
         />
       ))}
     </div>
-  )
-})
+  );
+});
 
 const GARLAND_BULBS = Array.from({ length: 14 }, (_, i) => {
-  const tones = ['cran', 'gold', 'pine'] as const
+  const tones = ["cran", "gold", "pine"] as const;
   return {
-    tone: tones[i % 3] ?? 'gold',
-    offset: i % 2 === 0 ? 'mt-1.5' : 'mt-2.5',
+    tone: tones[i % 3] ?? "gold",
+    offset: i % 2 === 0 ? "mt-1.5" : "mt-2.5",
     delay: `${(i * 0.45).toFixed(2)}s`,
-  }
-})
+  };
+});
 
 export const StringLightsGarland = memo(function StringLightsGarland() {
   return (
@@ -114,21 +104,21 @@ export const StringLightsGarland = memo(function StringLightsGarland() {
         ))}
       </div>
     </div>
-  )
-})
+  );
+});
 
 export const SnowCap = memo(function SnowCap({
-  drips = ['22%', '74%'],
-  variant = 'card',
+  drips = ["22%", "74%"],
+  variant = "card",
 }: {
-  drips?: readonly string[]
-  variant?: 'card' | 'modal'
+  drips?: readonly string[];
+  variant?: "card" | "modal";
 }) {
-  const effectiveDrips = variant === 'modal' ? [] : drips
+  const effectiveDrips = variant === "modal" ? [] : drips;
   return (
     <>
       <svg
-        className={`xmas-snow-cap${variant === 'modal' ? ' is-modal' : ''}`}
+        className={`xmas-snow-cap${variant === "modal" ? " is-modal" : ""}`}
         viewBox="0 0 400 18"
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -142,13 +132,13 @@ export const SnowCap = memo(function SnowCap({
         <span
           key={left}
           className="xmas-drip"
-          style={{ left, height: i % 2 === 0 ? '8px' : '5px' }}
+          style={{ left, height: i % 2 === 0 ? "8px" : "5px" }}
           aria-hidden="true"
         />
       ))}
     </>
-  )
-})
+  );
+});
 
 export const SnowmanCorner = memo(function SnowmanCorner() {
   return (
@@ -163,8 +153,8 @@ export const SnowmanCorner = memo(function SnowmanCorner() {
       <path d="M24 30l6 2-6 1z" fill="#E98A3A" />
       <path d="M13 37h22l-2 4h-6l1 10h-5l-1-10H15z" fill="#C22F3F" />
     </svg>
-  )
-})
+  );
+});
 
 export const SnowmanFooter = memo(function SnowmanFooter() {
   return (
@@ -177,8 +167,8 @@ export const SnowmanFooter = memo(function SnowmanFooter() {
       <circle cx="14" cy="9" r="1" fill="#0B120F" />
       <rect x="6" y="13" width="12" height="2.5" rx="1" fill="#C22F3F" />
     </svg>
-  )
-})
+  );
+});
 
 export const SnowmanSignIn = memo(function SnowmanSignIn() {
   return (
@@ -196,8 +186,8 @@ export const SnowmanSignIn = memo(function SnowmanSignIn() {
       <circle cx="46" cy="79" r="2.5" fill="#0D1A16" />
       <circle cx="46" cy="91" r="2.5" fill="#0D1A16" />
     </svg>
-  )
-})
+  );
+});
 
 export const SnowmanEmptyQueue = memo(function SnowmanEmptyQueue() {
   return (
@@ -208,7 +198,15 @@ export const SnowmanEmptyQueue = memo(function SnowmanEmptyQueue() {
       <circle cx="55" cy="35" r="2.3" fill="#0D1A16" />
       <path d="M48 39l10 2.5-10 2z" fill="#E98A3A" />
       <rect x="28" y="50" width="40" height="7" rx="3.5" fill="#C22F3F" />
-      <line x1="70" y1="68" x2="88" y2="50" stroke="#7B5538" strokeWidth="3.5" strokeLinecap="round" />
+      <line
+        x1="70"
+        y1="68"
+        x2="88"
+        y2="50"
+        stroke="#7B5538"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
       <rect
         x="74"
         y="16"
@@ -231,8 +229,8 @@ export const SnowmanEmptyQueue = memo(function SnowmanEmptyQueue() {
       <circle cx="87" cy="42" r="3.5" fill="#E9B949" />
       <circle cx="101" cy="39" r="3.5" fill="#E9B949" />
     </svg>
-  )
-})
+  );
+});
 
 export const HollySprig = memo(function HollySprig() {
   return (
@@ -240,8 +238,8 @@ export const HollySprig = memo(function HollySprig() {
       <path d="M9 9C5 2 1 5 2 9c2-1 5 0 7 0zM9 9c4-7 8-4 7 0-2-1-5 0-7 0z" fill="#3F9A63" />
       <circle cx="9" cy="10.5" r="2.2" fill="#C22F3F" />
     </svg>
-  )
-})
+  );
+});
 
 export const WrappedRecordArt = memo(function WrappedRecordArt() {
   return (
@@ -262,5 +260,5 @@ export const WrappedRecordArt = memo(function WrappedRecordArt() {
         />
       </svg>
     </div>
-  )
-})
+  );
+});

@@ -1,14 +1,14 @@
-import { Check, ListMusic, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import type { PlaylistTrack } from '@/lib/api'
-import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
+import { Check, ListMusic, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { PlaylistTrack } from "@/lib/api";
+import { optimizeSmallThumbnailUrl } from "@/lib/youtube";
 
 function formatDuration(seconds: number): string {
-  if (!seconds || isNaN(seconds)) return '0:00';
+  if (!seconds || isNaN(seconds)) return "0:00";
   const total = Math.floor(seconds);
   const mins = Math.floor(total / 60);
   const secs = total % 60;
-  return `${mins}:${String(secs).padStart(2, '0')}`;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 interface PlaylistTrackListProps {
@@ -38,7 +38,7 @@ export function PlaylistTrackList({
           <div
             key={track.id || track.index}
             className={`flex items-center gap-2.5 px-3 py-2 text-xs transition-colors ${
-              isIncluded ? 'bg-primary/5 text-foreground' : 'opacity-40 text-muted-foreground'
+              isIncluded ? "bg-primary/5 text-foreground" : "opacity-40 text-muted-foreground"
             }`}
           >
             <span className="w-7 text-center font-mono text-[11px] shrink-0 font-medium">
@@ -53,8 +53,8 @@ export function PlaylistTrackList({
                 className="w-8 h-8 rounded object-cover shrink-0 bg-muted"
                 onError={(e) => {
                   const target = e.currentTarget;
-                  if (target.src.includes('/maxresdefault.jpg')) {
-                    target.src = target.src.replace('/maxresdefault.jpg', '/mqdefault.jpg');
+                  if (target.src.includes("/maxresdefault.jpg")) {
+                    target.src = target.src.replace("/maxresdefault.jpg", "/mqdefault.jpg");
                   }
                 }}
               />
@@ -93,7 +93,7 @@ export function PlaylistTrackList({
                 Loading more...
               </>
             ) : (
-              'Load more (next 20)'
+              "Load more (next 20)"
             )}
           </Button>
         </div>

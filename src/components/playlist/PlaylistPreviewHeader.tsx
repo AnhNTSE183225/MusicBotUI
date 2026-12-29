@@ -1,6 +1,6 @@
-import { ListMusic } from 'lucide-react'
-import type { PlaylistPreviewResponse } from '@/lib/api'
-import { optimizeSmallThumbnailUrl } from '@/lib/youtube'
+import { ListMusic } from "lucide-react";
+import type { PlaylistPreviewResponse } from "@/lib/api";
+import { optimizeSmallThumbnailUrl } from "@/lib/youtube";
 
 interface PlaylistPreviewHeaderProps {
   preview: PlaylistPreviewResponse;
@@ -9,7 +9,7 @@ interface PlaylistPreviewHeaderProps {
 
 export function PlaylistPreviewHeader({ preview, totalTracks }: PlaylistPreviewHeaderProps) {
   const countLabel = preview.has_more
-    ? `${totalTracks}${preview.total_tracks > totalTracks ? ` of ${preview.total_tracks}` : '+'} songs`
+    ? `${totalTracks}${preview.total_tracks > totalTracks ? ` of ${preview.total_tracks}` : "+"} songs`
     : `${preview.total_tracks} songs`;
 
   return (
@@ -21,8 +21,8 @@ export function PlaylistPreviewHeader({ preview, totalTracks }: PlaylistPreviewH
           className="w-14 h-14 rounded-md object-cover shrink-0 bg-muted"
           onError={(e) => {
             const target = e.currentTarget;
-            if (target.src.includes('/maxresdefault.jpg')) {
-              target.src = target.src.replace('/maxresdefault.jpg', '/mqdefault.jpg');
+            if (target.src.includes("/maxresdefault.jpg")) {
+              target.src = target.src.replace("/maxresdefault.jpg", "/mqdefault.jpg");
             }
           }}
         />

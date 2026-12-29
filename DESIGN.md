@@ -10,6 +10,7 @@ This document defines the core visual, architectural, and typographic design rul
 > The primary desktop experience (`>= 1024px`) must fit **entirely within the visible viewport (`100vh`) without page-level scrolling**. Users should never have to scroll the entire window down to access player controls, adjust volume, or see the bottom voice session bar.
 
 ### Layout Geometry Rules:
+
 1. **Compact Navigation Header (`.app-header`):**
    - Height is strictly **56px** (never 80px+).
    - Contains: Brand mark, Server dropdown, Channel status, User profile avatar.
@@ -36,12 +37,12 @@ This document defines the core visual, architectural, and typographic design rul
 > [!CAUTION]
 > **Strict Prohibition on Microtext:** Never use font sizes below **11px** anywhere in the application. Microscopic text (7px, 8px, 9px) violates WCAG accessibility guidelines, causes severe eye strain, and renders illegibly on high-DPI displays.
 
-| Tier | Font Size | Weight | Line Height | Usage Examples |
-|---|---|---|---|---|
-| **Tier 1: Micro / Meta** | `11px` | `500` / `600` | `1.3` | Timestamps (`2:32`), badges (`HIGH QUALITY`), tags (`Stream`), "Added by", duration labels, track numbers (`01`), volume % |
-| **Tier 2: Secondary Body** | `12px – 13px` | `400` / `500` | `1.4` | Artist names, descriptions, input placeholders, channel status, session details |
-| **Tier 3: Primary Body / Titles** | `14px – 15px` | `500` / `600` | `1.3` | Track titles in queue rows, server selector, primary button labels |
-| **Tier 4: Display / Headings** | `20px – 26px` | `600` | `1.2` | "Your listening room" (`26px`), "Nothing playing" (`22px`), "Up next" (`20px`), Brand logo (`20px`) |
+| Tier                              | Font Size     | Weight        | Line Height | Usage Examples                                                                                                             |
+| --------------------------------- | ------------- | ------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Tier 1: Micro / Meta**          | `11px`        | `500` / `600` | `1.3`       | Timestamps (`2:32`), badges (`HIGH QUALITY`), tags (`Stream`), "Added by", duration labels, track numbers (`01`), volume % |
+| **Tier 2: Secondary Body**        | `12px – 13px` | `400` / `500` | `1.4`       | Artist names, descriptions, input placeholders, channel status, session details                                            |
+| **Tier 3: Primary Body / Titles** | `14px – 15px` | `500` / `600` | `1.3`       | Track titles in queue rows, server selector, primary button labels                                                         |
+| **Tier 4: Display / Headings**    | `20px – 26px` | `600`         | `1.2`       | "Your listening room" (`26px`), "Nothing playing" (`22px`), "Up next" (`20px`), Brand logo (`20px`)                        |
 
 ---
 
@@ -58,6 +59,7 @@ Each row in `.queue-list` must maintain tight vertical density and strict single
 ```
 
 ### Specific Queue Rules:
+
 1. **Row Height:** `min-height: 60px – 64px` (never 80px+).
 2. **Requester Line (`.queue-requester`):**
    - Must use `display: flex; align-items: center; gap: 5px;`.
@@ -95,6 +97,7 @@ Each row in `.queue-list` must maintain tight vertical density and strict single
 ## 5. Mobile Responsiveness (`< 768px`)
 
 When screen width is below desktop breakpoint:
+
 1. Media layout switches from side-by-side grid (`minmax(0, 0.94fr) minmax(0, 1.06fr)`) to a single column stack.
 2. Normal page scrolling is enabled naturally on mobile screens.
 3. Player panel appears first, followed by the queue panel and bottom voice controls.
@@ -115,4 +118,3 @@ When screen width is below desktop breakpoint:
    - Supports both WebKit pseudo-elements and standard W3C `scrollbar-width: thin` + `scrollbar-color`.
 3. **Optional Total Concealment:**
    - Elements with `.no-scrollbar` completely hide the scrollbar thumb while preserving mouse wheel, trackpad, and touch scrolling.
-
