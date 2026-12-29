@@ -4380,7 +4380,13 @@ h1 {
 
 [data-theme="newyear"] .header-room {
   background: #141b3a;
-  border-color: #27305c;
+  border: 1px solid #27305c;
+  border-radius: 9999px;
+  padding: 2px 14px 2px 6px;
+}
+
+[data-theme="newyear"] .header-room .server-select {
+  border-radius: 9999px;
 }
 
 [data-theme="newyear"] .preview-tag.is-live {
