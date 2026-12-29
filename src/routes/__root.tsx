@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",
@@ -116,7 +116,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('musicbot_theme');if(t==='emerald'||t==='christmas'||t==='inferno'){document.documentElement.dataset.theme=t;var d=t==='emerald'?'':'/themes/'+t;var s=document.querySelector('link[rel="icon"]'),a=document.querySelector('link[rel="alternate icon"]'),p=document.querySelector('link[rel="apple-touch-icon"]');if(s)s.setAttribute('href',d+'/favicon.svg');if(a)a.setAttribute('href',d+'/favicon.ico');if(p&&d)p.setAttribute('href',d+'/apple-touch-icon.png');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('musicbot_theme');if(t==='emerald'||t==='christmas'||t==='inferno'||t==='newyear'){document.documentElement.dataset.theme=t;var d=t==='emerald'?'':'/themes/'+t;var s=document.querySelector('link[rel="icon"]'),a=document.querySelector('link[rel="alternate icon"]'),p=document.querySelector('link[rel="apple-touch-icon"]');if(s)s.setAttribute('href',d+'/favicon.svg');if(a)a.setAttribute('href',d+'/favicon.ico');if(p&&d)p.setAttribute('href',d+'/apple-touch-icon.png');}}catch(e){}})();`,
           }}
         />
       </head>

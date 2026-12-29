@@ -1,25 +1,4 @@
-import { ListMusic } from "lucide-react";
-import {
-  FallingSnow,
-  HollySprig,
-  SnowCap,
-  SnowmanCorner,
-  SnowmanEmptyQueue,
-  SnowmanFooter,
-  SnowmanSignIn,
-  StringLightsGarland,
-  WrappedRecordArt,
-} from "@/components/themes/ChristmasDecorations";
-import {
-  EmberGlowFooter,
-  ForgeRim,
-  ForgedVinylRecord,
-  InfernoCornerSigil,
-  InfernoEmptyQueue,
-  InfernoFireWall,
-  MoltenCrackDivider,
-  RisingEmbers,
-} from "@/components/themes/InfernoDecorations";
+import { THEME_REGISTRY } from "@/components/themes/themeRegistry";
 import type { ThemeId } from "@/lib/theme";
 
 export function ThemeBackdrop({
@@ -29,22 +8,11 @@ export function ThemeBackdrop({
   theme: ThemeId;
   intensity?: "room" | "signin";
 }) {
-  if (theme === "christmas") return <FallingSnow />;
-  if (theme === "inferno") {
-    return (
-      <>
-        <RisingEmbers />
-        <InfernoFireWall intensity={intensity} />
-      </>
-    );
-  }
-  return null;
+  return THEME_REGISTRY[theme].chrome.renderBackdrop(intensity);
 }
 
 export function ThemeHeaderDivider({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <StringLightsGarland />;
-  if (theme === "inferno") return <MoltenCrackDivider />;
-  return null;
+  return THEME_REGISTRY[theme].chrome.renderHeaderDivider();
 }
 
 export function ThemeCardAccent({
@@ -56,43 +24,43 @@ export function ThemeCardAccent({
   drips?: readonly string[] | undefined;
   variant?: "card" | "modal";
 }) {
-  if (theme === "christmas") {
-    return drips ? <SnowCap drips={drips} variant={variant} /> : <SnowCap variant={variant} />;
-  }
-  if (theme === "inferno") return <ForgeRim variant={variant} />;
-  return null;
+  return THEME_REGISTRY[theme].chrome.renderCardAccent(variant, drips);
 }
 
 export function ThemeCornerAccent({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <SnowmanCorner />;
-  if (theme === "inferno") return <InfernoCornerSigil />;
-  return null;
+  return THEME_REGISTRY[theme].chrome.renderCornerAccent();
 }
 
 export function ThemeFooterMark({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <SnowmanFooter />;
-  if (theme === "inferno") return <EmberGlowFooter />;
-  return null;
+  return THEME_REGISTRY[theme].chrome.renderFooterMark();
 }
 
 export function ThemeStoppedRecord({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <WrappedRecordArt />;
-  if (theme === "inferno") return <ForgedVinylRecord />;
-  return null;
+  return THEME_REGISTRY[theme].media.renderStoppedRecord();
 }
 
 export function ThemeEmptyQueueArt({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <SnowmanEmptyQueue />;
-  if (theme === "inferno") return <InfernoEmptyQueue />;
-  return <ListMusic size={30} />;
+  return THEME_REGISTRY[theme].media.renderEmptyQueueArt();
 }
 
 export function ThemeListenInAccent({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <HollySprig />;
-  return null;
+  return THEME_REGISTRY[theme].media.renderListenInAccent();
 }
 
 export function ThemeSignInSideAccent({ theme }: { theme: ThemeId }) {
-  if (theme === "christmas") return <SnowmanSignIn />;
-  return null;
+  return THEME_REGISTRY[theme].media.renderSignInSideAccent();
+}
+
+export function ThemeIntroBanner({
+  theme,
+  variant = "room",
+}: {
+  theme: ThemeId;
+  variant?: "room" | "signin";
+}) {
+  return THEME_REGISTRY[theme].chrome.renderIntroBanner(variant);
+}
+
+export function ThemeSignInFooter({ theme }: { theme: ThemeId }) {
+  return THEME_REGISTRY[theme].media.renderSignInFooter();
 }

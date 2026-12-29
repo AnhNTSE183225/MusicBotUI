@@ -1,12 +1,4 @@
-import {
-  ArrowDownToLine,
-  ArrowUpRight,
-  Bug,
-  Check,
-  ChevronDown,
-  Github,
-  Palette,
-} from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, Bug, Github } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,13 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { getLoginUrl } from "@/lib/api";
 import { GitHubRepoLinks } from "@/components/music-room/IconControl";
 import { YoutubeCookiesPanel } from "@/components/music-room/YoutubeCookiesPanel";
@@ -30,57 +15,14 @@ import {
   ThemeBackdrop,
   ThemeCardAccent,
   ThemeHeaderDivider,
+  ThemeIntroBanner,
+  ThemeSignInFooter,
   ThemeSignInSideAccent,
 } from "@/components/themes/ThemeDecorations";
-import type { ThemeId, ThemeMeta } from "@/lib/theme";
+import type { ThemeId } from "@/lib/theme";
 import type { YoutubeCookiesController } from "@/hooks/useYoutubeCookiesStatus";
 
 export { ListenInBanner, SessionBand } from "@/components/music-room/SessionBand";
-
-function AuthGateThemePicker({
-  theme,
-  themes,
-  onSelectTheme,
-}: {
-  theme: ThemeId;
-  themes: readonly ThemeMeta[];
-  onSelectTheme: (next: ThemeId) => void;
-}) {
-  const activeLabel = themes.find((t) => t.id === theme)?.label ?? theme;
-  return (
-    <div className="signin-theme-picker">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Switch theme"
-            className="theme-switcher-pill flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-border bg-card/90 text-foreground hover:bg-secondary transition-colors"
-          >
-            <Palette size={13} className="text-primary shrink-0" />
-            <span>{activeLabel}</span>
-            <ChevronDown size={12} className="text-muted-foreground shrink-0" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[140px]">
-          <DropdownMenuLabel className="text-[11px] text-muted-foreground flex items-center gap-1.5 py-1">
-            <Palette size={12} /> Theme
-          </DropdownMenuLabel>
-          {themes.map((t) => (
-            <DropdownMenuItem
-              key={t.id}
-              onClick={() => onSelectTheme(t.id)}
-              className="flex items-center justify-between cursor-pointer"
-            >
-              <span>{t.label}</span>
-              {t.id === theme && <Check size={13} className="text-primary" />}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
-}
 
 function AuthGateGhostPreview() {
   return (
@@ -102,15 +44,7 @@ function AuthGateGhostPreview() {
   );
 }
 
-export function AuthGateOverlay({
-  theme = "inferno",
-  themes,
-  onSelectTheme,
-}: {
-  theme?: ThemeId;
-  themes?: readonly ThemeMeta[];
-  onSelectTheme?: (next: ThemeId) => void;
-}) {
+export function AuthGateOverlay({ theme = "inferno" }: { theme?: ThemeId }) {
   return (
     <div className="signin-gate fixed inset-0 z-50 flex flex-col items-center justify-center p-4 overflow-hidden">
       {theme !== "emerald" && (
@@ -121,59 +55,52 @@ export function AuthGateOverlay({
           <ThemeBackdrop theme={theme} intensity="signin" />
         </>
       )}
-      {themes && onSelectTheme && (
-        <AuthGateThemePicker theme={theme} themes={themes} onSelectTheme={onSelectTheme} />
-      )}
       <AuthGateGhostPreview />
 
-      <div className="relative w-full max-w-[440px] z-[3]">
-        <ThemeSignInSideAccent theme={theme} />
-        <div className="signin-card relative p-7 text-center glass-surface flex flex-col items-center gap-5">
-          <ThemeCardAccent theme={theme} drips={["38%", "78%"]} />
-          <div className="flex flex-col items-center gap-2">
-            <span className="brand-logo-wrap is-large">
-              <img
-                src={getThemeLogo(theme)}
-                alt="MusicBỏTúi Logo"
-                className="w-20 h-20 object-contain"
-              />
-            </span>
-            <p className="eyebrow mt-1">WELCOME TO THE ROOM</p>
-            <div className="logo-text text-2xl">
-              <span className="music">Music</span>
-              <span className="botui">BỏTúi</span>
+      <div className="relative w-full max-w-[440px] z-[3] flex flex-col items-center gap-4">
+        <ThemeIntroBanner theme={theme} variant="signin" />
+        <div className="relative w-full">
+          <ThemeSignInSideAccent theme={theme} />
+          <div className="signin-card relative p-7 text-center glass-surface flex flex-col items-center gap-5">
+            <ThemeCardAccent theme={theme} drips={["38%", "78%"]} />
+            <div className="flex flex-col items-center gap-2">
+              <span className="brand-logo-wrap is-large">
+                <img
+                  src={getThemeLogo(theme)}
+                  alt="MusicBỏTúi Logo"
+                  className="w-20 h-20 object-contain"
+                />
+              </span>
+              <p className="eyebrow mt-1">WELCOME TO THE ROOM</p>
+              <div className="logo-text text-2xl">
+                <span className="music">Music</span>
+                <span className="botui">BỏTúi</span>
+              </div>
             </div>
+            <div className="space-y-2">
+              <h2 className="text-[26px] font-bold tracking-tight font-display">
+                Sign in to listen
+              </h2>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                Connect your Discord account to access your listening room, view the shared queue,
+                and control MusicBỏTúi playback.
+              </p>
+            </div>
+            <Button
+              size="lg"
+              className="w-full font-semibold rounded-full"
+              onClick={() => {
+                window.location.href = getLoginUrl();
+              }}
+            >
+              Login with Discord
+            </Button>
+            <GitHubRepoLinks />
           </div>
-          <div className="space-y-2">
-            <h2 className="text-[26px] font-bold tracking-tight font-display">Sign in to listen</h2>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              Connect your Discord account to access your listening room, view the shared queue, and
-              control MusicBỏTúi playback.
-            </p>
-          </div>
-          <Button
-            size="lg"
-            className="w-full font-semibold rounded-full"
-            onClick={() => {
-              window.location.href = getLoginUrl();
-            }}
-          >
-            Login with Discord
-          </Button>
-          <GitHubRepoLinks />
         </div>
       </div>
 
-      {theme === "christmas" && (
-        <div className="signin-snow-drift" aria-hidden="true">
-          <span>Music brings us together.</span>
-        </div>
-      )}
-      {theme === "inferno" && (
-        <div className="signin-inferno-tagline" aria-hidden="true">
-          <span>Music brings us together.</span>
-        </div>
-      )}
+      <ThemeSignInFooter theme={theme} />
     </div>
   );
 }

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="nyEq" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#3B82F6" />
+      <stop offset="0.45" stop-color="#A78BFA" />
+      <stop offset="0.78" stop-color="#F5C542" />
+      <stop offset="1" stop-color="#FFF7D6" />
+    </linearGradient>
+    <linearGradient id="nyPocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172347" />
+      <stop offset="0.48" stop-color="#0E162E" />
+      <stop offset="1" stop-color="#070B18" />
+    </linearGradient>
+    <linearGradient id="nyRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C5C1A" />
+      <stop offset="0.5" stop-color="#FFD970" />
+      <stop offset="1" stop-color="#7C5C1A" />
+    </linearGradient>
+  </defs>
+  <!-- Starburst sparkles -->
+  <g fill="#FFD970">
+    <path d="M96 118 L102 136 L120 142 L102 148 L96 166 L90 148 L72 142 L90 136 Z" />
+    <path d="M416 106 L421 122 L437 127 L421 132 L416 148 L411 132 L395 127 L411 122 Z" />
+  </g>
+  <circle cx="128" cy="92" r="6" fill="#5CE1E6" />
+  <circle cx="382" cy="84" r="6" fill="#FF6B9D" />
+  <!-- Midnight gold equalizer bars -->
+  <rect x="132" y="204" width="26" height="96" rx="13" fill="url(#nyEq)" />
+  <rect x="169" y="170" width="26" height="130" rx="13" fill="url(#nyEq)" />
+  <rect x="206" y="134" width="26" height="166" rx="13" fill="url(#nyEq)" />
+  <rect x="243" y="96" width="26" height="204" rx="13" fill="url(#nyEq)" />
+  <rect x="280" y="134" width="26" height="166" rx="13" fill="url(#nyEq)" />
+  <rect x="317" y="170" width="26" height="130" rx="13" fill="url(#nyEq)" />
+  <rect x="354" y="204" width="26" height="96" rx="13" fill="url(#nyEq)" />
+  <!-- Star crown atop center bar -->
+  <path d="M256 26 L266 56 L296 66 L266 76 L256 106 L246 76 L216 66 L246 56 Z" fill="#FFD970" />
+  <circle cx="256" cy="66" r="10" fill="#FFF7D6" />
+  <!-- Midnight velvet pocket body -->
+  <path d="M120 238 C190 256 322 256 392 238 L376 384 C372 412 346 432 316 444 L272 459 C262 463 250 463 240 459 L196 444 C166 432 140 412 136 384 Z" fill="url(#nyPocket)" stroke="url(#nyRim)" stroke-width="5" />
+  <!-- Gold pocket lip -->
+  <path d="M122 238 C190 256 322 256 390 238 L388 254 C322 272 190 272 124 254 Z" fill="url(#nyRim)" opacity="0.9" />
+  <!-- Champagne stitched seam -->
+  <path d="M146 274 C206 288 306 288 366 274 L354 380 C351 402 330 418 306 428 L268 441 C260 444 252 444 244 441 L206 428 C182 418 161 402 158 380 Z" fill="none" stroke="#F5C542" stroke-width="5.5" stroke-dasharray="11 9" stroke-linecap="round" />
+  <!-- Gold rivets -->
+  <circle cx="160" cy="300" r="10" fill="#FFD970" stroke="#070B18" stroke-width="2.5" />
+  <circle cx="352" cy="300" r="10" fill="#FFD970" stroke="#070B18" stroke-width="2.5" />
+</svg>

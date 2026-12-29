@@ -103,6 +103,36 @@
   --gold: #ffb23e;
   --card-radius: 18px;
 }
+
+[data-theme="newyear"] {
+  --background: #0b1026;
+  --foreground: #f7f3e8;
+  --card: #141b3a;
+  --popover: #141b3a;
+  --primary: #f2c96b;
+  --primary-foreground: #0b1026;
+  --secondary: #1b244b;
+  --muted-foreground: #a9b0d6;
+  --accent: #212c59;
+  --border: #27305c;
+  --destructive: #e04f9a;
+  --surface-top: #141b3a;
+  --surface-bottom: #141b3a;
+  --glass-top: #141b3a;
+  --glass-bottom: #141b3a;
+  --glass-shadow: 0 18px 42px rgba(4, 7, 20, 0.58);
+  --art-shadow: 0 14px 32px rgba(4, 7, 20, 0.5);
+  --avatar-peach: #f2c96b;
+  --avatar-mint: #4fd3e0;
+  --avatar-rose: #e04f9a;
+  --gold: #f2c96b;
+  --ny-magenta: #e04f9a;
+  --ny-cyan: #4fd3e0;
+  --ny-connected: #4ade80;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --card-radius: 20px;
+}
 @layer base {
   * {
     border-color: var(--border);
@@ -4086,5 +4116,503 @@ h1 {
   }
   .inferno-firewall {
     height: clamp(92px, 16vh, 136px);
+  }
+}
+
+/* ============================================================================
+ * New Year 2027 Theme — Lovable Midnight Countdown & Multi-Shell Fireworks
+ * Compositor-only styling, zero blur/backdrop-filter/mask-image, opaque scrollers.
+ * ============================================================================ */
+
+[data-theme="newyear"] body {
+  font-family: var(--font-sans);
+}
+
+[data-theme="newyear"] .ambient-art {
+  height: 100%;
+  opacity: 0.95;
+}
+
+.newyear-fireworks-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: strict;
+  opacity: 1;
+}
+
+.newyear-fireworks-layer.is-signin {
+  z-index: 0;
+  opacity: 1;
+}
+
+.newyear-fireworks-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.newyear-cursor-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
+  pointer-events: none;
+  user-select: none;
+}
+
+.newyear-divider {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.newyear-garland-line {
+  width: 100%;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #f2c96b 0 14px, transparent 14px 22px);
+  box-shadow:
+    0 0 10px rgba(242, 201, 107, 0.85),
+    0 0 22px rgba(242, 201, 107, 0.55);
+}
+
+.newyear-card-rim {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(242, 201, 107, 0.42) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.newyear-card-rim.is-modal {
+  left: 24px;
+  right: 24px;
+}
+
+.newyear-corner-star {
+  position: absolute;
+  top: -12px;
+  right: -10px;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.newyear-footer-spark {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.newyear-vinyl-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.newyear-empty-art {
+  width: 108px;
+  height: 94px;
+}
+
+/* Inset-Tile Countdown Timer (Lovable Midnight Countdown spec) */
+.newyear-countdown {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #141b3a;
+  border: 1px solid #27305c;
+  border-radius: 16px;
+  padding: 8px 14px;
+  box-shadow: 0 10px 26px rgba(4, 7, 20, 0.45);
+  flex-shrink: 0;
+}
+
+.newyear-countdown.is-signin {
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 18px;
+  width: 100%;
+}
+
+.newyear-countdown-title {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #a9b0d6;
+  max-width: 84px;
+}
+
+.newyear-countdown.is-signin .newyear-countdown-title {
+  max-width: none;
+  text-align: center;
+  color: #f2c96b;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.newyear-countdown-grid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.newyear-countdown-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  background: #0b1026;
+  border: 1px solid #27305c;
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+
+.newyear-countdown-value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: #f2c96b;
+  font-variant-numeric: tabular-nums;
+}
+
+.newyear-countdown-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #a9b0d6;
+  margin-top: 2px;
+}
+
+.newyear-countdown-sep {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: #f2c96b;
+}
+
+.newyear-countdown-celebrate {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2c96b;
+}
+
+.signin-newyear-tagline {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.signin-newyear-tagline span {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f7f3e8;
+  background: rgba(11, 16, 38, 0.88);
+  border: 1px solid rgba(242, 201, 107, 0.32);
+  border-radius: 9999px;
+  padding: 4px 14px;
+}
+
+/* New Year 2027 Surface, Typography & Accent Overrides */
+[data-theme="newyear"] .glass-surface,
+[data-theme="newyear"] .session-band,
+[data-theme="newyear"] .listen-in-banner,
+[data-theme="newyear"] .ai-panel,
+[data-theme="newyear"] .playlist-modal,
+[data-theme="newyear"] .patch-notes-dialog,
+[data-theme="newyear"] .connection-dialog {
+  border-radius: var(--card-radius);
+}
+
+[data-theme="newyear"] .app-header {
+  background: #0b1026;
+  border-bottom-color: transparent;
+}
+
+[data-theme="newyear"] .logo-text {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+[data-theme="newyear"] .logo-text .botui {
+  color: var(--gold);
+}
+
+[data-theme="newyear"] .patch-notes-pill {
+  border-color: rgba(242, 201, 107, 0.42);
+  color: #f2c96b;
+  background: #141b3a;
+}
+
+[data-theme="newyear"] .header-room {
+  background: #141b3a;
+  border-color: #27305c;
+}
+
+[data-theme="newyear"] .preview-tag.is-live {
+  background: rgba(224, 79, 154, 0.2);
+  border-color: rgba(224, 79, 154, 0.45);
+  color: #e04f9a;
+}
+
+[data-theme="newyear"] .room-main .player-panel,
+[data-theme="newyear"] .room-main .queue-panel {
+  overflow: visible;
+  background: #141b3a;
+  border-color: #27305c;
+}
+
+[data-theme="newyear"] .eyebrow {
+  color: #f2c96b;
+  letter-spacing: 0.18em;
+}
+
+[data-theme="newyear"] .section-label,
+[data-theme="newyear"] .queue-count,
+[data-theme="newyear"] .track-number {
+  color: #f2c96b;
+}
+
+[data-theme="newyear"] .page-intro h1,
+[data-theme="newyear"] .track-title,
+[data-theme="newyear"] .panel-title,
+[data-theme="newyear"] .lyrics-line {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+[data-theme="newyear"] .heading-dot {
+  color: #f2c96b;
+}
+
+[data-theme="newyear"] .queue-count {
+  background: #27305c;
+  color: #a9b0d6;
+  border: 1px solid #323d73;
+}
+
+[data-theme="newyear"] .tab-badge {
+  color: #f2c96b;
+  background: rgba(242, 201, 107, 0.14);
+  font-size: 11px;
+}
+
+[data-theme="newyear"] .progress-fill {
+  background: #f2c96b;
+  box-shadow: 0 0 8px rgba(242, 201, 107, 0.55);
+}
+
+[data-theme="newyear"] .play-button {
+  background: #f2c96b;
+  color: #0b1026;
+  box-shadow: 0 0 24px rgba(242, 201, 107, 0.4);
+}
+
+[data-theme="newyear"] .album-art {
+  border: 1px solid #27305c;
+}
+
+[data-theme="newyear"] .resolving-pill-badge,
+[data-theme="newyear"] .queue-processing-banner {
+  color: #4fd3e0;
+  border-color: rgba(79, 211, 224, 0.36);
+  background: rgba(79, 211, 224, 0.1);
+}
+
+[data-theme="newyear"] .ai-search-btn {
+  background: #f2c96b;
+  color: #0b1026;
+  border-color: #f2c96b;
+  font-weight: 600;
+}
+
+[data-theme="newyear"] .ai-search-btn:hover:not(:disabled) {
+  background: #f7d684;
+  color: #0b1026;
+}
+
+[data-theme="newyear"] .ai-search-btn .ai-search-sparkle {
+  color: #0b1026;
+}
+
+[data-theme="newyear"] .ai-pool-btn.is-healthy {
+  color: #f7f3e8;
+  border-color: #27305c;
+  background: #141b3a;
+}
+
+[data-theme="newyear"] .ai-pool-btn.is-healthy:hover {
+  background: #1b244b;
+}
+
+[data-theme="newyear"] .ai-pool-btn.is-healthy .ai-pool-sparkle,
+[data-theme="newyear"] .ai-panel-title svg {
+  color: #f2c96b;
+}
+
+[data-theme="newyear"] .session-band {
+  margin-top: 16px;
+  background: #141b3a;
+  border-color: #27305c;
+}
+
+[data-theme="newyear"] .session-status {
+  color: #4ade80;
+}
+
+[data-theme="newyear"] .status-dot {
+  background: #4ade80;
+}
+
+[data-theme="newyear"] .equalizer i {
+  background: #f2c96b;
+}
+
+[data-theme="newyear"] .source-dot {
+  background: #a9b0d6;
+}
+
+[data-theme="newyear"] .source-dot.is-live {
+  background: #4fd3e0;
+}
+
+[data-theme="newyear"] .theme-switcher-pill {
+  background: #141b3a;
+  border-color: rgba(242, 201, 107, 0.5);
+  color: #f2c96b;
+}
+
+[data-theme="newyear"] .app-footer {
+  position: relative;
+  z-index: 2;
+  color: #a9b0d6;
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+  margin: 10px 0 6px;
+}
+
+[data-theme="newyear"] .app-footer > span {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: #d6daf0;
+}
+
+[data-theme="newyear"] .app-footer button {
+  color: #a9b0d6;
+}
+
+[data-theme="newyear"] .app-footer button:hover {
+  background: rgba(242, 201, 107, 0.12);
+  color: #f7f3e8;
+}
+
+[data-theme="newyear"] .lyrics-line.is-active,
+[data-theme="newyear"] .lyrics-word.is-singing {
+  color: #f2c96b;
+}
+
+[data-theme="newyear"] .session-stop-btn {
+  border-color: rgba(224, 79, 154, 0.6);
+  color: #e04f9a;
+}
+
+[data-theme="newyear"] .session-stop-btn:hover:not(:disabled) {
+  background: rgba(224, 79, 154, 0.12);
+  color: #f28bc0;
+}
+
+[data-theme="newyear"] .queue-list,
+[data-theme="newyear"] .lyrics-view {
+  background: #141b3a;
+  contain: layout paint;
+}
+
+[data-theme="newyear"] .signin-card {
+  background: #141b3a;
+  border-color: #27305c;
+}
+
+[data-theme="newyear"] .signin-gate {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+[data-theme="newyear"] .patch-notes-dialog [class*="shadow-[0_0_15px_rgba(0,230,118"] {
+  box-shadow: 0 0 14px rgba(242, 201, 107, 0.16);
+}
+
+@media (max-height: 700px) {
+  [data-theme="newyear"] .signin-gate {
+    justify-content: flex-start;
+    padding-top: 20px;
+    padding-bottom: 24px;
+  }
+  .signin-newyear-tagline {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .newyear-corner-star {
+    display: none;
+  }
+  .newyear-countdown:not(.is-signin) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .newyear-countdown:not(.is-signin) .newyear-countdown-title {
+    max-width: none;
+  }
+}
+
+@media (max-width: 740px) {
+  .page-intro {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .newyear-countdown:not(.is-signin) {
+    width: 100%;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .newyear-empty-art {
+    width: 92px;
+    height: 82px;
   }
 }

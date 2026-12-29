@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { checkAuth, getGuilds, type DiscordUser, type GuildSession } from "@/lib/api";
+import { checkAuthSession, getGuilds, type DiscordUser, type GuildSession } from "@/lib/api";
 
 function safeReadLocalStorage(key: string): string | null {
   if (typeof window === "undefined") return null;
@@ -81,6 +81,7 @@ function useVoiceStatusPolling(
 
 export function useRoomSession() {
   const [user, setUser] = useState<DiscordUser | null>(null);
+  const [isGlobalAdmin, setIsGlobalAdmin] = useState(false);
   const [isAuthLoaded, setIsAuthLoaded] = useState(false);
   const [guilds, setGuilds] = useState<GuildSession[]>([]);
   const [currentGuildId, setCurrentGuildId] = useState<string | null>(null);
@@ -146,9 +147,10 @@ export function useRoomSession() {
     let isMounted = true;
     const init = async () => {
       try {
-        const u = await checkAuth();
-        if (!isMounted || !u) return;
-        setUser(u);
+        const auth = await checkAuthSession();
+        if (!isMounted || !auth.user) return;
+        setUser(auth.user);
+        setIsGlobalAdmin(auth.isGlobalAdmin);
         try {
           const g = await getGuilds();
           if (isMounted) applyInitialGuildList(g.guilds || []);
@@ -187,6 +189,7 @@ export function useRoomSession() {
     currentVoiceChannelName: currentGuild?.channel_name || "voice",
     currentBotChannelName: currentGuild?.bot_channel_name || null,
     currentListenerCount: currentGuild?.listener_count || 0,
+    isGlobalAdmin,
     isGuildAdmin: Boolean(currentGuild?.is_admin),
     isVoiceConnected,
     isSignedOut,

@@ -1,6 +1,7 @@
 export { fetchApi, getLoginUrl } from "./api-client";
-export { checkAuth, getGuilds } from "./api-auth";
-export type { DiscordUser, GuildSession, VoiceListener } from "./api-auth";
+export { checkAuth, checkAuthSession, getGuilds } from "./api-auth";
+export type { AuthSessionResult, DiscordUser, GuildSession, VoiceListener } from "./api-auth";
+export { fetchActiveTheme, getThemeStreamUrl, updateGlobalTheme } from "./api-theme";
 export {
   addPlaylist,
   addSong,

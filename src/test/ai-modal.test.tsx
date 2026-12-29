@@ -9,8 +9,11 @@ vi.mock("@/lib/api", async () => {
   return {
     ...actual,
     checkAuth: vi.fn(),
+    checkAuthSession: vi.fn(),
     getGuilds: vi.fn(),
     getStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/stream/guild1"),
+    fetchActiveTheme: vi.fn().mockResolvedValue("inferno"),
+    getThemeStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/theme/stream"),
     getLyrics: vi.fn().mockResolvedValue({ lyrics: null }),
     getAIAutoQueue: vi
       .fn()
@@ -29,7 +32,10 @@ describe("AI Auto-Queue UI & Fixes", () => {
     // @ts-expect-error Mocking global EventSource
     globalThis.EventSource = MockEventSource;
 
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getAIAutoQueue).mockResolvedValue({
       enabled: false,
       prompt: "",

@@ -96,15 +96,12 @@ describe("Inferno theme support", () => {
     expect(layer).not.toHaveClass("is-paused");
   });
 
-  it("renders inferno fire wall, molten seam, and theme switcher on sign-in gate", () => {
-    const onSelectTheme = vi.fn();
-    const { container } = render(
-      <AuthGateOverlay theme="inferno" themes={THEMES} onSelectTheme={onSelectTheme} />,
-    );
+  it("renders inferno fire wall, molten seam, and hides theme switcher on sign-in gate", () => {
+    const { container } = render(<AuthGateOverlay theme="inferno" />);
     expect(container.querySelector(".inferno-firewall.is-signin")).not.toBeNull();
     expect(container.querySelector(".inferno-seam")).not.toBeNull();
     expect(container.querySelector(".inferno-forge-rim")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Switch theme" })).toHaveTextContent("Inferno");
+    expect(screen.queryByRole("button", { name: "Switch theme" })).toBeNull();
   });
 
   afterEach(() => {
@@ -173,7 +170,10 @@ describe("Inferno theme support", () => {
   });
 
   it("unlocks room session even when initial getGuilds fails transiently", async () => {
-    vi.spyOn(api, "checkAuth").mockResolvedValue({ id: "1", username: "Tester" });
+    vi.spyOn(api, "checkAuthSession").mockResolvedValue({
+      user: { id: "1", username: "Tester" },
+      isGlobalAdmin: false,
+    });
     vi.spyOn(api, "getGuilds").mockRejectedValue(new Error("502 Bad Gateway"));
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 

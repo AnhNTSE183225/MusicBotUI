@@ -177,6 +177,14 @@ export function sampleAmbientPalette(
 }
 
 export function buildAmbientGradient(palette: AmbientPalette, theme: ThemeId = "inferno"): string {
+  if (theme === "newyear") {
+    // Lovable midnight-countdown atmospheric haze pools: gold (left), cyan (top-right), magenta (mid-bottom)
+    return [
+      "radial-gradient(46% 52% at 6% 24%, rgba(242, 201, 107, 0.24), transparent 68%)",
+      "radial-gradient(48% 50% at 94% 12%, rgba(79, 211, 224, 0.24), transparent 68%)",
+      "radial-gradient(42% 44% at 54% 82%, rgba(224, 79, 154, 0.2), transparent 68%)",
+    ].join(", ");
+  }
   if (theme === "christmas") {
     // Keep the room reading as "Evergreen night" first, with album art blended subtly as a tint
     return `radial-gradient(62% 58% at 24% 18%, color-mix(in srgb, ${palette.primary} 18%, rgb(20, 62, 46)), transparent 72%), radial-gradient(58% 52% at 76% 12%, color-mix(in srgb, ${palette.secondary} 14%, rgb(13, 38, 30)), transparent 70%)`;

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getStreamUrl, type DiscordUser, type PlaybackStatus, type VoiceListener } from "@/lib/api";
+import { applyServerTheme } from "@/lib/theme";
+import { useVisibilityEventSource } from "@/hooks/useVisibilityEventSource";
 import { EMPTY_VOTES, type Track, type VoteCounts } from "@/types/music";
 import {
   mergeAiConfigFromSse,
@@ -111,82 +113,26 @@ function useQueueSseConnection(
   user: DiscordUser | null,
   onSnapshot: (snap: ParsedSseState) => void,
 ) {
-  const onSnapshotRef = useRef(onSnapshot);
-  useEffect(() => {
-    onSnapshotRef.current = onSnapshot;
-  }, [onSnapshot]);
-
-  useEffect(() => {
-    if (!currentGuildId || !user) return undefined;
-    let eventSource: EventSource | null = null;
-    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
-    let retryDelayMs = 3000;
-    let isMounted = true;
-
-    const teardown = () => {
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
-        reconnectTimeout = null;
-      }
-      if (eventSource) {
-        eventSource.close();
-        eventSource = null;
-      }
-    };
-
-    const scheduleReconnect = () => {
-      if (!isMounted || (typeof document !== "undefined" && document.hidden)) return;
-      const jitter = Math.floor(Math.random() * 500);
-      reconnectTimeout = setTimeout(() => {
-        void connect();
-      }, retryDelayMs + jitter);
-      retryDelayMs = Math.min(retryDelayMs * 2, 60000);
-    };
-
-    const connect = async () => {
-      if (!isMounted || (typeof document !== "undefined" && document.hidden)) return;
-      teardown();
+  const getUrl = useCallback(async () => getStreamUrl(currentGuildId ?? ""), [currentGuildId]);
+  const handleMessage = useCallback(
+    (raw: string) => {
       try {
-        const streamUrl = await getStreamUrl(currentGuildId);
-        if (!isMounted || (typeof document !== "undefined" && document.hidden)) return;
-        eventSource = new EventSource(streamUrl);
-        eventSource.addEventListener("message", (event) => {
-          retryDelayMs = 3000;
-          try {
-            const snap = parseSseSnapshot(String(event.data));
-            if (snap) onSnapshotRef.current(snap);
-          } catch (err) {
-            console.warn("SSE parse error:", err);
-          }
-        });
-        eventSource.addEventListener("error", () => {
-          teardown();
-          scheduleReconnect();
-        });
-      } catch {
-        scheduleReconnect();
+        const snap = parseSseSnapshot(raw);
+        if (snap) {
+          onSnapshot(snap);
+        }
+      } catch (err) {
+        console.warn("SSE parse error:", err);
       }
-    };
+    },
+    [onSnapshot],
+  );
 
-    const handleVisibilityChange = () => {
-      if (document.hidden) teardown();
-      else {
-        retryDelayMs = 3000;
-        void connect();
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pagehide", teardown);
-    void connect();
-
-    return () => {
-      isMounted = false;
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pagehide", teardown);
-      teardown();
-    };
-  }, [currentGuildId, user]);
+  useVisibilityEventSource({
+    enabled: Boolean(currentGuildId && user),
+    getUrl,
+    onMessage: handleMessage,
+  });
 }
 
 export function useQueueStream({
@@ -238,6 +184,9 @@ export function useQueueStream({
     }
     if (Object.keys(snap.votes).length > 0) {
       setVotes((prev) => (sameVotes(prev, snap.votes) ? prev : { ...prev, ...snap.votes }));
+    }
+    if (snap.theme) {
+      applyServerTheme(snap.theme);
     }
   }, []);
 

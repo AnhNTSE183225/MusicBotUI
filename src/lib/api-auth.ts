@@ -8,7 +8,12 @@ export interface DiscordUser {
   avatar?: string | null;
 }
 
-export async function checkAuth(): Promise<DiscordUser | null> {
+export interface AuthSessionResult {
+  user: DiscordUser | null;
+  isGlobalAdmin: boolean;
+}
+
+export async function checkAuthSession(): Promise<AuthSessionResult> {
   const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get("token");
   if (token) {
@@ -17,11 +22,21 @@ export async function checkAuth(): Promise<DiscordUser | null> {
   }
 
   try {
-    const userData = await fetchApi<{ user?: DiscordUser | null }>("/me");
-    return userData.user ?? null;
+    const userData = await fetchApi<{ user?: DiscordUser | null; is_global_admin?: boolean }>(
+      "/me",
+    );
+    return {
+      user: userData.user ?? null,
+      isGlobalAdmin: Boolean(userData.is_global_admin),
+    };
   } catch {
-    return null;
+    return { user: null, isGlobalAdmin: false };
   }
+}
+
+export async function checkAuth(): Promise<DiscordUser | null> {
+  const result = await checkAuthSession();
+  return result.user;
 }
 
 export interface VoiceListener {

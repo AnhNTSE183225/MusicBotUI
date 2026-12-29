@@ -9,8 +9,11 @@ vi.mock("@/lib/api", async () => {
   return {
     ...actual,
     checkAuth: vi.fn(),
+    checkAuthSession: vi.fn(),
     getGuilds: vi.fn(),
     getStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/stream/guild1"),
+    fetchActiveTheme: vi.fn().mockResolvedValue("inferno"),
+    getThemeStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/theme/stream"),
     getLyrics: vi.fn().mockResolvedValue({ lyrics: null }),
     getAIAutoQueue: vi
       .fn()
@@ -26,10 +29,13 @@ describe("Master Volume Admin Authorization in UI", () => {
     MockEventSource.instances = [];
     vi.stubGlobal("EventSource", MockEventSource);
     localStorage.clear();
-    vi.mocked(api.checkAuth).mockResolvedValue({
-      id: "user-regular",
-      username: "Listener",
-      avatar: null,
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: {
+        id: "user-regular",
+        username: "Listener",
+        avatar: null,
+      },
+      isGlobalAdmin: false,
     });
   });
 

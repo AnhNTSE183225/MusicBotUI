@@ -8,8 +8,11 @@ vi.mock("@/lib/api", async () => {
   return {
     ...actual,
     checkAuth: vi.fn(),
+    checkAuthSession: vi.fn(),
     getGuilds: vi.fn(),
     getStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/stream/123"),
+    fetchActiveTheme: vi.fn().mockResolvedValue("inferno"),
+    getThemeStreamUrl: vi.fn().mockResolvedValue("http://localhost:8000/api/theme/stream"),
     getLyrics: vi.fn().mockResolvedValue({ lyrics: null }),
     getAIAutoQueue: vi.fn().mockResolvedValue({ enabled: false }),
   };
@@ -21,7 +24,7 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("displays sign in overlay and dims main UI when not logged in", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue(null);
+    vi.mocked(api.checkAuthSession).mockResolvedValue({ user: null, isGlobalAdmin: false });
     vi.mocked(api.getGuilds).mockResolvedValue({ guilds: [] });
 
     const Component = Route.options.component!;
@@ -38,7 +41,10 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("shows listen-in mode with sharp live room and disabled controls when logged in but not in VC", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getGuilds).mockResolvedValue({ guilds: [] });
 
     const Component = Route.options.component!;
@@ -62,7 +68,10 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("restores UI and shows live session when user is in a voice channel", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
         {
@@ -88,7 +97,10 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("automatically selects guild where user is in voice channel instead of showing not connected overlay for another server", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
         {
@@ -121,7 +133,10 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("opens contribution modal with UI and backend github links from footer", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
         {
@@ -159,7 +174,10 @@ describe("Voice channel gating & Contribution section", () => {
   });
 
   it("shows listen-in banner and listener count when guilds exist but user is not in voice", async () => {
-    vi.mocked(api.checkAuth).mockResolvedValue({ id: "12345", username: "TestUser", avatar: null });
+    vi.mocked(api.checkAuthSession).mockResolvedValue({
+      user: { id: "12345", username: "TestUser", avatar: null },
+      isGlobalAdmin: false,
+    });
     vi.mocked(api.getGuilds).mockResolvedValue({
       guilds: [
         {

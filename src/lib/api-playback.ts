@@ -63,6 +63,7 @@ interface QueueAiMetadata {
   ai_prompt?: string;
   ai_set_by_name?: string | null;
   ai_set_by_avatar?: string | null;
+  theme?: string | null;
 }
 
 export type QueueStateResponse = QueueTrackState &

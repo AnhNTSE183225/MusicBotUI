@@ -201,6 +201,7 @@ function HeaderAuthActions({ session, pool, themeConfig, actions }: RoomHeaderPr
         totalKeysCount={pool.totalKeysCount}
         theme={themeConfig.theme}
         themes={themeConfig.themes}
+        canManageTheme={themeConfig.canManageTheme}
         onSelectTheme={themeConfig.onSelectTheme}
         onOpenPatchNotes={actions.onOpenPatchNotes}
         onOpenAiKeys={actions.onOpenAiKeys}

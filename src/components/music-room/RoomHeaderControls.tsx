@@ -25,6 +25,7 @@ import type { ThemeId, ThemeMeta } from "@/lib/theme";
 export interface HeaderThemeConfig {
   theme: ThemeId;
   themes: readonly ThemeMeta[];
+  canManageTheme: boolean;
   onSelectTheme: (theme: ThemeId) => void;
 }
 
@@ -71,6 +72,7 @@ export function AccountMenu({
   totalKeysCount,
   theme,
   themes,
+  canManageTheme,
   onSelectTheme,
   onOpenPatchNotes,
   onOpenAiKeys,
@@ -81,6 +83,7 @@ export function AccountMenu({
   totalKeysCount: number;
   theme: ThemeId;
   themes: readonly ThemeMeta[];
+  canManageTheme: boolean;
   onSelectTheme: (theme: ThemeId) => void;
   onOpenPatchNotes: () => void;
   onOpenAiKeys: () => void;
@@ -109,20 +112,24 @@ export function AccountMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Account · {user.username}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[11px] text-muted-foreground flex items-center gap-1.5 py-1">
-          <Palette size={12} /> Theme
-        </DropdownMenuLabel>
-        {themes.map((t) => (
-          <DropdownMenuItem
-            key={t.id}
-            onClick={() => onSelectTheme(t.id)}
-            className="flex items-center justify-between cursor-pointer"
-          >
-            <span>{t.label}</span>
-            {t.id === theme && <Check size={13} className="text-primary" />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
+        {canManageTheme && (
+          <>
+            <DropdownMenuLabel className="text-[11px] text-muted-foreground flex items-center gap-1.5 py-1">
+              <Palette size={12} /> Global Theme
+            </DropdownMenuLabel>
+            {themes.map((t) => (
+              <DropdownMenuItem
+                key={t.id}
+                onClick={() => onSelectTheme(t.id)}
+                className="flex items-center justify-between cursor-pointer"
+              >
+                <span>{t.label}</span>
+                {t.id === theme && <Check size={13} className="text-primary" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+          </>
+        )}
         {/* Defer modal open by one frame so Radix DropdownMenu restores body pointer-events first */}
         <DropdownMenuItem
           onSelect={() => {
@@ -210,6 +217,7 @@ export function HeaderAiPoolButton({
 }
 
 export function HeaderThemePicker({ themeConfig }: { themeConfig: HeaderThemeConfig }) {
+  if (!themeConfig.canManageTheme) return null;
   const activeThemeLabel =
     themeConfig.themes.find((t) => t.id === themeConfig.theme)?.label ?? "Theme";
   return (

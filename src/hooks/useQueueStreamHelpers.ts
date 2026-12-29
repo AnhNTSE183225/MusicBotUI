@@ -46,6 +46,7 @@ interface ParsedSseQueueAndAi {
   votes: Partial<VoteCounts>;
   queueIndex?: number | undefined;
   playbackError: string | null;
+  theme?: string | null | undefined;
   queue: Track[];
 }
 
@@ -149,6 +150,7 @@ export function parseSseSnapshot(rawJson: string): ParsedSseState | null {
     votes: extractVotes(state),
     queueIndex: state.queue_index,
     playbackError: extractPlaybackError(state),
+    theme: typeof state.theme === "string" ? state.theme : undefined,
     queue,
   };
 }

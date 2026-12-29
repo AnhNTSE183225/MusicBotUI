@@ -27,8 +27,9 @@ import {
   ThemeBackdrop,
   ThemeFooterMark,
   ThemeHeaderDivider,
+  ThemeIntroBanner,
 } from "@/components/themes/ThemeDecorations";
-import { useTheme, type ThemeId, type ThemeMeta } from "@/lib/theme";
+import { useTheme, type ThemeId } from "@/lib/theme";
 import { useMusicRoomController, type MusicRoomController } from "@/hooks/useMusicRoomController";
 
 export const Route = createFileRoute("/")({
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/")({
   component: MusicRoom,
 });
 
-function PageIntroBar() {
+function PageIntroBar({ theme }: { theme: ThemeId }) {
   return (
     <div className="page-intro">
       <div>
@@ -61,6 +62,7 @@ function PageIntroBar() {
           Your listening room<span className="heading-dot">.</span>
         </h1>
       </div>
+      <ThemeIntroBanner theme={theme} variant="room" />
     </div>
   );
 }
@@ -184,23 +186,11 @@ function MusicRoomWorkspace({ r, theme }: { r: MusicRoomController; theme: Theme
   );
 }
 
-function MusicRoomModals({
-  r,
-  theme,
-  themes,
-  onSelectTheme,
-}: {
-  r: MusicRoomController;
-  theme: ThemeId;
-  themes: readonly ThemeMeta[];
-  onSelectTheme: (next: ThemeId) => void;
-}) {
+function MusicRoomModals({ r, theme }: { r: MusicRoomController; theme: ThemeId }) {
   const { session } = r;
   return (
     <>
-      {session.isSignedOut && (
-        <AuthGateOverlay theme={theme} themes={themes} onSelectTheme={onSelectTheme} />
-      )}
+      {session.isSignedOut && <AuthGateOverlay theme={theme} />}
       {r.notice && (
         <div className="notice" role="status">
           {r.notice}
@@ -282,7 +272,11 @@ function resolveRoomDisplayMeta(r: MusicRoomController) {
 function MusicRoom() {
   const r = useMusicRoomController();
   const { session, ai, stream, controls } = r;
-  const { theme, setTheme, themes } = useTheme();
+  const { theme, setTheme, themes, canManageTheme } = useTheme({
+    canManageTheme: session.isGlobalAdmin,
+    enablePublicStream: session.isAuthLoaded && (!session.user || !session.currentGuildId),
+    onError: r.setNotice,
+  });
   const ambientSrc = optimizeSmallThumbnailUrl(r.displayCurrent.image);
   const [ambientPalette, setAmbientPalette] = useState<AmbientPalette>(() =>
     getCachedAmbientPalette(ambientSrc),
@@ -319,7 +313,7 @@ function MusicRoom() {
             totalKeysCount: ai.totalKeysCount,
             cookieAlertState: meta.cookieAlertState,
           }}
-          themeConfig={{ theme, themes, onSelectTheme: setTheme }}
+          themeConfig={{ theme, themes, canManageTheme, onSelectTheme: setTheme }}
           actions={{
             onSelectGuild: session.selectGuild,
             onOpenPatchNotes: () => r.setPatchNotesOpen(true),
@@ -350,7 +344,7 @@ function MusicRoom() {
               }}
             />
           )}
-          <PageIntroBar />
+          <PageIntroBar theme={theme} />
           <MusicRoomWorkspace r={r} theme={theme} />
           <AiAssistantDialog
             ai={ai}
@@ -379,7 +373,7 @@ function MusicRoom() {
           />
           <MusicRoomFooter theme={theme} onOpenDialog={r.setDialog} />
         </main>
-        <MusicRoomModals r={r} theme={theme} themes={themes} onSelectTheme={setTheme} />
+        <MusicRoomModals r={r} theme={theme} />
       </div>
     </TooltipProvider>
   );
