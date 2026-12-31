@@ -10,5 +10,5 @@ All build, preview runtime, and Cloudflare Pages deployment commands are managed
 build mbui        # Build Nitro SSR bundle (.output) & preview shim
 start mbui        # Start production preview server
 stop mbui         # Stop running frontend server by PID
-deploy mbui       # Run vitest suite, build Cloudflare Pages Nitro bundle, and deploy
+deploy mbui       # Type-check, build Cloudflare Pages Nitro bundle, and deploy
 ```
